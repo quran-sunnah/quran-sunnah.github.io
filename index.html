@@ -6,6 +6,10 @@
   <!-- ✅ الترميز والعنوان -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>/* إن منع المتصفح حفظ بيانات الموقع: نستخدم ذاكرة مؤقتة حتى يعمل التطبيق (لا تُحفظ البيانات بعد الإغلاق) */
+(function(){ function mem(){ var d={}; return { getItem:function(k){ k=String(k); return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null; }, setItem:function(k,v){ d[String(k)]=String(v); }, removeItem:function(k){ delete d[String(k)]; }, clear:function(){ d={}; }, key:function(i){ return Object.keys(d)[i]||null; }, get length(){ return Object.keys(d).length; } }; }
+ ["localStorage","sessionStorage"].forEach(function(n){ var ok=false; try { var s=window[n]; s.setItem("__t","1"); s.removeItem("__t"); ok=true; } catch(e){}
+  if (!ok) { try { Object.defineProperty(window, n, { value: mem(), configurable: true }); window.__storageBlocked = true; } catch(e){} } }); })();</script>
   <script>/* تجهيز حجم الخط قبل ظهور الصفحة، وإخفاؤها حتى تكتمل (مع حد أقصى للأمان) */
 (function(){ var d=document.documentElement; d.className+=" booting";
  try { var f={small:["14px","20px","12px"],large:["18px","26px","16px"],xlarge:["21px","29px","18px"]}[localStorage.getItem("fontSize")]||["16px","22px","14px"];

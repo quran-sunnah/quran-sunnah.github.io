@@ -3183,7 +3183,15 @@ async function downloadMushaf(){
   if (btn) btn.disabled = true;
   ptxt?.classList.remove("hidden");
   prog?.classList.remove("hidden");
-  const c = await caches.open(MUSHAF_CACHE);
+  let c;
+  try { c = await caches.open(MUSHAF_CACHE); }
+  catch (e) {
+    mushafDownloading = false;
+    if (btn) btn.disabled = false;
+    ptxt?.classList.add("hidden"); prog?.classList.add("hidden");
+    showToast(tr("المتصفح يمنع حفظ الملفات لهذا الموقع. اسمح بحفظ بيانات الموقع من إعدادات المتصفح ثم أعد المحاولة."));
+    return;
+  }
   // الصفحات ثم ملفات التفسير ونص القرآن ومواضع الآيات
   const urls = [];
   for (let p = 1; p <= MUSHAF_PAGES; p++) urls.push(mushafSrc(p));
@@ -5131,6 +5139,7 @@ async function autoRepairOffline(){
 }
 window.addEventListener("load", () => {
   requestPersistentStorage();
+  if (window.__storageBlocked) setTimeout(() => showToast(tr("المتصفح يمنع حفظ بيانات هذا الموقع، فلن تُحفظ المفضلة والختمة والإعدادات. اسمح بحفظ بيانات الموقع من إعدادات المتصفح.")), 1200);
   try {
     const mm = sessionStorage.getItem("migratedMsg");
     if (mm) {
