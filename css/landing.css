@@ -1,0 +1,69 @@
+/* صفحات تعريفية ثابتة (لمحركات البحث) */
+:root{ --acc:#0f766e; --bg:#f4f6f8; --card:#fff; --text:#1f2937; --muted:#5b6472; --line:rgba(15,118,110,.16); }
+@media (prefers-color-scheme: dark){ :root{ --acc:#2dd4bf; --bg:#0f172a; --card:#1e293b; --text:#e5e7eb; --muted:#a3adbb; --line:rgba(45,212,191,.18); } }
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{ margin:0; background:var(--bg); color:var(--text); font-family:'Salawat','IBM Plex Arabic',Tahoma,Arial,sans-serif; font-weight:500; line-height:1.9; }
+a{ color:var(--acc); }
+.top{ position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:10px 14px; background:var(--card); border-bottom:1px solid var(--line); }
+.brand{ display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text); font-weight:700; font-size:15px; min-width:0; }
+.brand span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.brand img{ border-radius:8px; flex:none; }
+.open{ flex:none; background:var(--acc); color:#fff; text-decoration:none; padding:7px 12px; border-radius:10px; font-size:13px; font-weight:700; }
+@media (prefers-color-scheme: dark){ .open, .btn{ color:#06201d; } }
+.chips{ display:flex; gap:6px; overflow-x:auto; padding:10px 14px 0; scrollbar-width:none; }
+.chip{ flex:none; padding:5px 12px; border-radius:20px; border:1px solid var(--line); background:var(--card); text-decoration:none; font-size:14px; color:var(--text); }
+.chip.on{ background:var(--acc); color:#fff; border-color:var(--acc); }
+main{ max-width:760px; margin:0 auto; padding:6px 14px 30px; }
+h1{ font-size:24px; margin:14px 0 4px; color:var(--acc); }
+.intro{ margin:0 0 6px; color:var(--muted); }
+.cta{ margin:10px 0 14px; }
+.btn{ display:inline-block; background:var(--acc); color:#fff; text-decoration:none; padding:10px 18px; border-radius:12px; font-weight:700; }
+.toc{ display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
+.toc a{ font-size:13px; padding:3px 10px; border-radius:16px; background:var(--card); border:1px solid var(--line); text-decoration:none; }
+section{ scroll-margin-top:64px; }
+h2{ font-size:19px; margin:22px 0 8px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+h2 small{ font-size:13px; color:var(--muted); font-weight:500; }
+.list{ list-style:none; margin:0; padding:0; }
+.list li{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
+.txt{ margin:0; white-space:pre-line; font-size:18px; }
+.src, .rep, .note{ margin:6px 0 0; font-size:13px; color:var(--muted); }
+.rep{ color:var(--acc); font-weight:700; }
+.surahs{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+.surahs a{ display:flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; text-decoration:none; color:var(--text); }
+.surahs .n{ min-width:26px; text-align:center; font-size:12px; color:var(--acc); }
+.surahs small{ margin-inline-start:auto; font-size:12px; color:var(--muted); }
+footer{ text-align:center; font-size:14px; color:var(--muted); padding:16px 14px 30px; border-top:1px solid var(--line); }
+footer .chips{ justify-content:center; flex-wrap:wrap; padding-top:0; }
+h1{ line-height:1.5; }
+.surahs{ grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); }
+.surahs b{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.surahs small{ white-space:nowrap; }
+@media (max-width:380px){ .surahs{ grid-template-columns:1fr 1fr; } .surahs a{ padding:8px 6px; gap:4px; } .surahs b{ font-size:14px; } }
+.install-box{ display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:12px 14px; border-radius:14px; background:var(--card); border:1px dashed var(--acc); }
+.install-box[hidden]{ display:none; }
+.ib-txt{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.ib-txt small{ font-size:13px; color:var(--muted); }
+.ib-go{ flex:none; font:inherit; font-weight:700; padding:8px 16px; border-radius:10px; border:0; background:var(--acc); color:#fff; cursor:pointer; }
+.ls-overlay{ position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; }
+.ls-sheet{ position:relative; width:100%; max-width:520px; background:var(--card); color:var(--text); border-radius:18px 18px 0 0; padding:18px 18px calc(22px + env(safe-area-inset-bottom)); }
+.ls-sheet h3{ margin:0 0 8px; color:var(--acc); }
+.ls-sheet ol{ margin:6px 0; padding-inline-start:22px; line-height:2.1; }
+.ls-note{ font-size:13px; color:var(--muted); margin:6px 0 0; }
+.ls-x{ position:absolute; top:10px; inset-inline-end:12px; border:0; background:transparent; font-size:18px; color:var(--muted); cursor:pointer; }
+.ls-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.ls-go, .ls-copy{ flex:1; min-width:120px; text-align:center; padding:10px 12px; border-radius:12px; font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
+.ls-go{ background:var(--acc); color:#fff; }
+.ls-copy{ background:transparent; color:var(--acc); border:1px solid var(--acc); }
+@media (prefers-color-scheme: dark){ .ib-go, .ls-go{ color:#06201d; } }
+.list.asma h3{ margin:0 0 4px; font-size:20px; color:var(--acc); }
+.names{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.names a{ display:block; padding:5px 12px; border-radius:16px; background:var(--card); border:1px solid var(--line); text-decoration:none; }
+.rights{ font-size:12px; margin-top:12px; opacity:.85; }
+.ft-h{ font-size:15px; margin:16px 0 6px; border:0; padding:0; color:var(--text); }
+.topics{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 10px; font-size:14px; }
+.topics a{ text-decoration:none; }
+.topics .on{ font-weight:700; color:var(--acc); }
+.ayah-box{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+.ayah{ margin:0; font-family:'Amiri Quran','IBM Plex Arabic',serif; font-size:24px; line-height:2.3; text-align:justify; }
