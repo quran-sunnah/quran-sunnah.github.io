@@ -253,6 +253,12 @@ const I18N_EN = {
 
 const _lat = x => String(x).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 const I18N_RULES = [
+  // مصادر آيات الأدعية: «سورة البقرة، الآية 127» ← «Al-Baqarah 2:127»
+  [/^سورة (\S+(?: \S+)?)، (?:الآية|الآيات) (\d+(?:–\d+)?)(?: \(خواتيم سورة \S+\))?$/, m => {
+    const i = typeof quranSurahs !== "undefined" ? quranSurahs.findIndex(x => x.n === m[1]) : -1;
+    if (i < 0) return null;
+    return SURAH_EN[i] + " " + (i + 1) + ":" + m[2] + (/خواتيم/.test(m[0]) ? " (the closing verses)" : "");
+  }],
   [/^عدد الأحاديث: (\d+)$/, m => m[1] === "1" ? "1 hadith" : `${m[1]} hadiths`],
   [/^تختم بإذن الله: (.+?) · بقي (\d+) يومًا$/, m => `Expected completion: ${m[1]} · ${m[2]} days left`],
   [/^تختم بإذن الله: (.+?) · اليوم آخر يوم$/, m => `Expected completion: ${m[1]} · today is the last day`],

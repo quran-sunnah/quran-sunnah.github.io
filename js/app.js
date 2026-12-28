@@ -926,7 +926,7 @@ function duaItem(d, type, head, quran) {
   p.textContent = d.text;
   li.appendChild(p);
   if (d.note) { const nt = document.createElement("div"); nt.className = "dua-note"; nt.textContent = d.note; li.appendChild(nt); }
-  if (d.source) { const src = document.createElement("small"); src.className = "dua-source"; src.textContent = d.source; li.appendChild(src); }
+  if (d.source) { const src = document.createElement("small"); src.className = "dua-source"; src.textContent = /^سورة /.test(d.source) ? tr(d.source) : d.source; if (src.textContent !== d.source) src.dir = "ltr"; li.appendChild(src); }
   const hisnT = /^حصن المسلم/.test(type) ? (type.split(" · ")[1] || "") : null;
   const full = hisnT !== null
     ? (hisnT ? hisnT + "\n\n" : "") + (d.occ ? d.occ + ":\n" : "") + d.text + (d.source ? "\n\n" + d.source : "") + "\n" + HISN_BOOK   // نص الذكر ثم مصدره من هامش الكتاب ثم الكتاب
@@ -2015,7 +2015,7 @@ function makeAsmaCard(o){
   h.className = "fadail-sec asma-head";
   h.innerHTML = '<span class="fs-title"></span><small class="fs-count"></small>';
   h.querySelector(".fs-title").textContent = o.name;
-  h.querySelector(".fs-count").textContent = toArabicDigits(o.i + 1);
+  h.querySelector(".fs-count").textContent = currentLang() === "en" ? String(o.i + 1) : toArabicDigits(o.i + 1);
   card.append(h, o.body);
   if (o.src){ const s = document.createElement("div"); s.className = "hadith-source"; s.textContent = o.src; card.appendChild(s); }
   const tools = document.createElement("div"); tools.className = "card-tools";
@@ -2581,6 +2581,15 @@ function fullHadithToggle(it){
   let box = null;
   b.onclick = e => {
     e.stopPropagation();
+    // الحديث الطويل جدًا (مثل حديث جابر في الحج): يُعرض في نافذة مستقلة لها تمرير خاص، فلا تطول الصفحة
+    if (String(it.full).length > 1500 && !wrap.closest("#sheet")) {
+      const d = document.createElement("div"); d.className = "hadith-full sheet-full"; d.dir = "rtl"; d.lang = "ar";
+      const t = document.createElement("div"); t.className = "hf-text"; t.textContent = it.full;
+      const s = document.createElement("div"); s.className = "hf-src"; s.textContent = it.fullSrc || "";
+      d.append(t, s);
+      openSheet(tr("📜 الحديث كاملًا"), d);
+      return;
+    }
     if (!box) {
       box = document.createElement("div");
       box.className = "hadith-full"; box.hidden = true;
