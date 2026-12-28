@@ -7003,10 +7003,11 @@ function bkShowGrid(noNav){
   document.querySelector("#bukhari .bk-search").hidden = false;
   document.querySelector("#bukhari .book-by").hidden = false;
 }
-function bkCard(n, text, bookNo){
+function bkCard(n, text, bookNo, last){
   const card = document.createElement("div"); card.className = "hadith-card bk-card"; card.id = "bkh-" + n;
   const t = document.createElement("div"); t.className = "hadith-text bk-text"; t.textContent = text;
-  const r = document.createElement("div"); r.className = "hadith-source"; r.textContent = "صحيح البخاري (" + n + ")";
+  const label = "صحيح البخاري (" + n + (last ? "–" + last : "") + ")";
+  const r = document.createElement("div"); r.className = "hadith-source"; r.textContent = label;
   card.append(t, r);
   if (currentLang() === "en") {
     const a = document.createElement("a"); a.className = "bk-en"; a.href = "https://sunnah.com/bukhari:" + n; a.target = "_blank"; a.rel = "noopener";
@@ -7016,10 +7017,10 @@ function bkCard(n, text, bookNo){
   const tools = document.createElement("div"); tools.className = "card-tools";
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "mini-btn hadith-share"; btn.textContent = "📋 نسخ / مشاركة";
   const link = location.origin + location.pathname.replace(/index\.html$/, "") + "#bukhari-" + bookNo + "-" + n;
-  btn.onclick = () => handleDuaCopy(text + "\n\nصحيح البخاري (" + n + ")\n\n" + link, "حديث نبوي");
+  btn.onclick = () => handleDuaCopy(text + "\n\n" + label + "\n\n" + link, "حديث نبوي");
   tools.appendChild(btn);
-  tools.appendChild(makeImgBtn(() => ({ kind: "hadith", head: "حديث نبوي", text: text.replace(/\s+/g, " ").trim(), source: "صحيح البخاري (" + n + ")" })));
-  tools.appendChild(makeStar({ text: text.replace(/\s+/g, " ").trim(), source: "صحيح البخاري (" + n + ")", type: "حديث · صحيح البخاري" }));
+  tools.appendChild(makeImgBtn(() => ({ kind: "hadith", head: "حديث نبوي", text: text.replace(/\s+/g, " ").trim(), source: label })));
+  tools.appendChild(makeStar({ text: text.replace(/\s+/g, " ").trim(), source: label, type: "حديث · صحيح البخاري" }));
   card.appendChild(tools);
   return card;
 }
@@ -7040,7 +7041,9 @@ async function bkOpenBook(b, focusNum){
   sm.textContent = " " + (typeof fadailCountLabel === "function" ? fadailCountLabel(x.c) : x.c);
   h.appendChild(sm);
   document.getElementById("bkList").innerHTML = "";
-  const need = focusNum ? Math.max(BK_PAGE, list.findIndex(h => h[0] === focusNum) + 5) : BK_PAGE;
+  const fi = focusNum ? list.findIndex(h => h[0] === focusNum || (h[2] && focusNum > h[0] && focusNum <= h[2])) : -1;
+  if (fi >= 0) focusNum = list[fi][0];
+  const need = fi >= 0 ? Math.max(BK_PAGE, fi + 5) : BK_PAGE;
   bkMore(need);
   if (focusNum) setTimeout(() => { const el = document.querySelector("#bkList #bkh-" + focusNum); if (el) { el.scrollIntoView({ block: "start" }); el.classList.add("bk-focus"); } }, 350);
   else pageTop();
@@ -7049,7 +7052,7 @@ function bkMore(count){
   const box = document.getElementById("bkList"); if (!box) return;
   const end = Math.min(BK.list.length, BK.shown + (count || BK_PAGE));
   const frag = document.createDocumentFragment();
-  for (let i = BK.shown; i < end; i++) frag.appendChild(bkCard(BK.list[i][0], BK.list[i][1], BK.cur));
+  for (let i = BK.shown; i < end; i++) frag.appendChild(bkCard(BK.list[i][0], BK.list[i][1], BK.cur, BK.list[i][2]));
   box.appendChild(frag); BK.shown = end;
   const more = document.getElementById("bkMore");
   more.hidden = BK.shown >= BK.list.length;
@@ -7067,11 +7070,11 @@ async function bkSearchRun(v){
       const idx = await bkIndex();
       const books = await Promise.all(idx.map(x => bkBook(x.b)));
       bkAll = [];
-      books.forEach((L, i) => L.forEach(h => bkAll.push([h[0], h[1], idx[i].b, normAr(h[1])])));
+      books.forEach((L, i) => L.forEach(h => bkAll.push([h[0], h[1], idx[i].b, normAr(h[1]), h[2] || 0])));
     } catch (e) { info.textContent = tr("تعذّر تحميل صحيح البخاري، تحقّق من الاتصال"); return; }
   }
   const num = /^\d+$/.test(q) ? +q : 0;
-  bkHits = bkAll.filter(h => num ? h[0] === num : h[3].includes(q));
+  bkHits = bkAll.filter(h => num ? (h[0] === num || (h[4] && num > h[0] && num <= h[4])) : h[3].includes(q));
   bkHitShown = 0; res.innerHTML = "";
   info.textContent = bkHits.length ? tr("عدد الأحاديث: " + bkHits.length) : tr("لا توجد أحاديث بهذه الكلمة.");
   bkShowHits();
@@ -7082,7 +7085,7 @@ function bkShowHits(){
   const end = Math.min(bkHits.length, bkHitShown + 30);
   for (let i = bkHitShown; i < end; i++) {
     const h = bkHits[i];
-    const c = bkCard(h[0], h[1], h[2]); c.removeAttribute("id");
+    const c = bkCard(h[0], h[1], h[2], h[4]); c.removeAttribute("id");
     const go = document.createElement("button"); go.type = "button"; go.className = "mini-btn bk-go";
     const bt = BK.index.find(x => x.b === h[2]);
     go.textContent = "📖 " + (bt ? bkTitle(bt) : "");

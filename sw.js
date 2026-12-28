@@ -1,9 +1,9 @@
 // ✅ غيّر رقم الإصدار عند كل تحديث لـ index.html ليصل التحديث للمستخدمين
-const CACHE_NAME = 'quran-app-cache-v182';
+const CACHE_NAME = 'quran-app-cache-v183';
 // 📖 صفحات المصحف في ذاكرة مستقلة لا تُحذف عند تحديث التطبيق
 const MUSHAF_CACHE = 'quran-app-mushaf-v1';
 // 📗 صحيح البخاري: كل كتاب يُحفظ عند أول فتح (غيّر الرقم إذا تغيّرت ملفاته)
-const BUKHARI_CACHE = 'quran-app-bukhari-v1';
+const BUKHARI_CACHE = 'quran-app-bukhari-v2';
 
 // ✅ مسارات نسبية: تعمل في جذر النطاق أو تحت مجلد
 const FILES_TO_CACHE = [
@@ -88,6 +88,19 @@ self.addEventListener('fetch', event => {
           if (res && res.status === 200) cache.put(req, res.clone());
           return res;
         }))
+      )
+    );
+    return;
+  }
+
+  // 🌐 ترجمة الأحاديث الإنجليزية: من الشبكة أولًا، وتبقى نسختها محفوظة عند التحديث لتعمل بدون إنترنت
+  if (/\/js\/en-trans\.js$/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(MUSHAF_CACHE).then(cache =>
+        fetch(req, { cache: 'no-cache' }).then(res => {
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        }).catch(() => cache.match(req, { ignoreSearch: true }).then(r => r || caches.match(req, { ignoreSearch: true })))
       )
     );
     return;
