@@ -4069,6 +4069,11 @@ function planLog(o, key, field){
   if (!o[field].includes(key)) o[field].push(key);
   o[field] = o[field].slice(-400);
 }
+/* صفحة متابعة الختمة: إن أغلق القارئ المصحف على آخر صفحة فتحها في الختمة، نعيده إليها نفسها (لا إلى التي بعدها) */
+function khatmaResumePage(k){
+  if (k.reached > 0 && localStorage.getItem("mushafLastPage") && getMushafLast() === k.reached) return k.reached;
+  return Math.min(MUSHAF_PAGES, k.reached + 1);
+}
 function khatmaStatus(k){
   const day = Math.min(k.days, daysBetween(k.start, todayKey()) + 1);   // اليوم الحالي من الخطة
   const targetEnd = Math.min(MUSHAF_PAGES, Math.ceil(MUSHAF_PAGES * day / k.days));
@@ -4103,9 +4108,9 @@ function renderKhatmaCard(){
     <div class="kh-bar"><span style="width:${st.pct}%"></span></div>
     <div class="kh-row"><span>قرأت حتى صفحة ${k.reached} من ${MUSHAF_PAGES} (${st.pct}٪)</span></div>
     <div class="kh-row"><span>${state}</span></div>
-    <div class="kh-row kh-range">ورد اليوم: من صفحة ${Math.min(MUSHAF_PAGES, k.reached + 1)} إلى صفحة ${Math.max(st.targetEnd, k.reached + 1)}</div>
+    <div class="kh-row kh-range">ورد اليوم: من صفحة ${khatmaResumePage(k)} إلى صفحة ${Math.max(st.targetEnd, khatmaResumePage(k))}</div>
     <div class="kh-actions">
-      <button class="primary" onclick="openMushaf(${Math.min(MUSHAF_PAGES, k.reached + 1)})">📖 اقرأ وردك</button>
+      <button class="primary" onclick="openMushaf(${khatmaResumePage(k)})">📖 اقرأ وردك</button>
       <button onclick="openKhatmaEdit()">تعديل</button>
       <button onclick="openPlanCal('khatma')">📆 السجل</button>
     </div>`;
@@ -6022,7 +6027,7 @@ function renderResumeCard(){
   if (!kOn && !marks.length) { c.classList.add("hidden"); syncSmartResume(); return; }
   let target;
   if (kOn) {
-    target = Math.min(MUSHAF_PAGES, k.reached + 1);
+    target = khatmaResumePage(k);
     const st = khatmaStatus(k);
     const remain = Math.max(0, st.targetEnd - k.reached);
     document.getElementById("resumeInfo").textContent = "ورد الختمة: سورة " + surahOfPage(target).n + " · صفحة " + target;
