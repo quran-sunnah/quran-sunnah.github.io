@@ -2562,3 +2562,14 @@ body.night .bk-en{ color:#5eead4; }
 .bk-focus{ outline:2px solid #d4a017; outline-offset:2px; }
 .bk-go{ font-weight:600; }
 #bukhari [hidden]{ display:none !important; }
+
+/* v181: صفحات الأذكار والمكتبة والأحاديث تملأ الشاشة ببطاقات متساوية */
+.back-btn.hub-ph{ visibility:hidden; pointer-events:none; }
+.dashboard .hub-tile.hub-fit{ min-height:0; }
+.dashboard .hub-tile.hub-big .tile-ic, .dashboard .hub-tile.hub-big .tile-ic .ui-ic{ width:36px; height:36px; }
+.dashboard .hub-tile.hub-big span:not(.tile-ic){ font-size:18px; }
+.dashboard .hub-tile.hub-big .tile-src{ font-size:13px; }
+#azkarHub.dashboard.hub-2col, #library.dashboard.hub-2col{ grid-template-columns:repeat(2,1fr); }
+.dashboard.hub-2col .hub-tile{ padding:8px 6px; }
+.dashboard.hub-2col .hub-tile.hub-big span:not(.tile-ic){ font-size:16px; }
+.dashboard.hub-2col .hub-tile.hub-big .tile-src{ font-size:12px; }

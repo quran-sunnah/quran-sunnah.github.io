@@ -388,6 +388,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
 
 <!-- 📿 مركز الأذكار -->
 <div id="azkarHub" class="dashboard view hidden">
+  <div style="grid-column:1/-1;" aria-hidden="true"><button class="back-btn hub-ph" type="button" tabindex="-1">⬅ المزيد</button></div>
   <div style="grid-column:1/-1;text-align:center;font-weight:bold;font-size:16px;opacity:.75;">
     الأذكار
   </div>
@@ -414,7 +415,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
 <button class="home-tile hub-tile c-purple" onclick="navigate('bukhari')">
   <span class="tile-ic" data-ic="library"></span>
   <span>صحيح البخاري</span>
-  <small class="tile-src">للإمام محمد بن إسماعيل البخاري، كاملًا</small>
+  <small class="tile-src">للإمام محمد بن إسماعيل البخاري</small>
 </button>
 
 <button class="home-tile hub-tile c-teal" onclick="navigate('hadith')">
@@ -446,7 +447,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
 <div id="bukhari" class="view hidden">
   <button class="back-btn" onclick="backLibrary()">⬅ المكتبة</button>
   <h2>📚 صحيح البخاري</h2>
-  <p class="book-by">«الجامع المسند الصحيح» للإمام محمد بن إسماعيل البخاري رحمه الله، بترقيم الأحاديث المشهور</p>
+  <p class="book-by">«الجامع المسند الصحيح» للإمام محمد بن إسماعيل البخاري رحمه الله</p>
   <div class="hisn-search bk-search"><input type="search" id="bkSearch" placeholder="ابحث في صحيح البخاري" aria-label="ابحث في صحيح البخاري" autocomplete="off"></div>
   <div id="bkSearchInfo" class="bk-info" hidden></div>
   <div id="bkResults" hidden></div>
@@ -822,7 +823,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <h4 class="about-h">يحتوي على</h4>
     <ul>
       <li>المصحف الشريف بتلاوة الحصري وتفسير السعدي، مع الختمة وخطة الحفظ ودفتر التدبّر.</li>
-      <li>أحاديث من صحيحي البخاري ومسلم: فضائل الأعمال، والأخلاق والآداب، والمنهيات.</li>
+      <li>أحاديث مختارة من صحيحي البخاري ومسلم: فضائل الأعمال، والأخلاق والآداب، والمنهيات.</li>
+      <li>صحيح البخاري بكتبه وأحاديثه كلها، مع البحث فيه بالكلمة أو برقم الحديث.</li>
       <li>أذكار الصباح والمساء والصلاة والنوم، وحصن المسلم كاملًا، وأدعية من القرآن والسنة.</li>
       <li>أسماء الله الحسنى، والسبحة، ومواقيت الصلاة، والقبلة، والتاريخ الهجري.</li>
     </ul>
@@ -834,6 +836,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         <li><b>التفسير وشرح الأسماء الحسنى:</b> الشيخ عبد الرحمن بن ناصر السعدي، والتفسير من مكتبة <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>.</li>
         <li><b>نص الآيات في الأدعية والبحث:</b> من موقع <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
         <li><b>الأحاديث والأدعية النبوية:</b> صحيح البخاري وصحيح مسلم فقط، بلفظها ورقمها.</li>
+        <li><b>نص صحيح البخاري:</b> من مشروع <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a>، دون تشكيل، بالترقيم المعتمد في Sunnah.com.</li>
         <li><b>الأذكار وحصن المسلم:</b> كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني.</li>
         <li><b>مواقيت الصلاة والتاريخ الهجري:</b> أم القرى.</li>
       </ul>
@@ -842,6 +845,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         <li><b>معاني القرآن:</b> مركز رواد الترجمة، من موقع <a href="https://quranenc.com/ar/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a>، الإصدار <bdi dir="ltr">1.0.22</bdi>.</li>
         <li><b>الأحاديث:</b> البخاري بترجمة محمد محسن خان، ومسلم بترجمة عبد الحميد صديقي، من موقع <a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>.</li>
         <li><b>حصن المسلم والأذكار:</b> ترجمة مؤسسة أصول لكتاب «حصن المسلم» (Fortress of the Muslim)، 2025.</li>
+        <li><b>صحيح البخاري كاملًا:</b> يظهر النص العربي، ومع كل حديث رابط إلى ترجمته في Sunnah.com.</li>
+        <li><b>الخطوط:</b> IBM Plex Sans Arabic وAmiri، برخصة SIL المفتوحة للخطوط.</li>
       </ul>
     </details>
     <p class="about-foot"><b>الخصوصية:</b> بياناتك وموقعك تبقى على جهازك فقط.<br><b>الحقوق:</b> جميع حقوق تصميم التطبيق وبرمجته محفوظة.</p>
@@ -851,7 +856,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <h4 class="about-h">Contents</h4>
     <ul>
       <li>The Holy Mushaf with Al-Husary’s recitation and Al-Sa‘di’s tafsir, plus khatma, memorization plan and contemplation notebook.</li>
-      <li>Hadiths from Sahih al-Bukhari and Sahih Muslim: virtues of deeds, manners, and prohibitions.</li>
+      <li>Selected hadiths from Sahih al-Bukhari and Sahih Muslim: virtues of deeds, manners, and prohibitions.</li>
+      <li>The whole of Sahih al-Bukhari, all its books and hadiths, searchable by word or hadith number.</li>
       <li>Morning, evening, prayer and bedtime adhkar, the complete Hisn al-Muslim, and supplications from the Quran and Sunnah.</li>
       <li>The Beautiful Names of Allah, tasbih, prayer times, qibla and the Hijri date.</li>
     </ul>
@@ -863,6 +869,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         <li><b>Tafsir and the Names of Allah:</b> Sheikh Abdul-Rahman bin Nasir al-Sa‘di (tafsir from the <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a> library).</li>
         <li><b>Quran text in supplications and search:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
         <li><b>Hadiths and Prophetic supplications:</b> Sahih al-Bukhari and Sahih Muslim only, in their exact wording and numbers.</li>
+        <li><b>Text of Sahih al-Bukhari:</b> from the <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a> project, without diacritics, using the Sunnah.com numbering.</li>
         <li><b>Adhkar and Hisn al-Muslim:</b> “Hisn al-Muslim” by Sheikh Sa‘id bin Ali bin Wahf al-Qahtani.</li>
         <li><b>Prayer times and Hijri date:</b> Umm al-Qura.</li>
       </ul>
@@ -871,6 +878,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         <li><b>Meanings of the Quran:</b> Rowwad Translation Center, <a href="https://quranenc.com/en/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a> (version 1.0.22).</li>
         <li><b>Hadiths:</b> Sahih al-Bukhari, trans. Muhammad Muhsin Khan; Sahih Muslim, trans. Abdul Hamid Siddiqui (<a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>).</li>
         <li><b>Hisn al-Muslim and adhkar:</b> Fortress of the Muslim, Osoul Foundation, 2025.</li>
+        <li><b>Complete Sahih al-Bukhari:</b> Arabic text, with a link under each hadith to its English translation on Sunnah.com.</li>
         <li><b>Fonts:</b> IBM Plex Sans Arabic and Amiri, under the SIL Open Font License.</li>
       </ul>
     </details>

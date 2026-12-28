@@ -1113,6 +1113,7 @@ pageTop();
   if (id === "search") {
     setTimeout(() => document.getElementById("homeSearch")?.focus(), 80);
   }
+  if (typeof HUB_FIT !== "undefined" && HUB_FIT.includes(id)) { requestAnimationFrame(() => hubFit(id)); setTimeout(() => hubFit(id), 250); }
   if (id === "bukhari" && !location.hash.startsWith("#bukhari-")) { renderBukhari(); bkShowGrid(true); }
   if (id === "hisn") {
     ensureHisn().then(() => { renderHisn(); hisnShowGrid(); })
@@ -7096,3 +7097,42 @@ function bkShowHits(){
     m.onclick = bkShowHits; res.appendChild(m);
   }
 }
+
+/* v181: بطاقات صفحات الأذكار والمكتبة والأحاديث بارتفاع متساوٍ يملأ الشاشة،
+   والمسافة بين آخر بطاقة والشريط السفلي مثل المسافة بين البطاقات */
+const HUB_FIT = ["azkarHub", "library", "hadith"];
+function hubFit(id){
+  const v = document.getElementById(id);
+  if (!v || v.classList.contains("hidden")) return;
+  const tiles = [...v.querySelectorAll(":scope > .hub-tile")];
+  if (!tiles.length) return;
+  v.classList.remove("hub-2col"); v.style.paddingBottom = "";
+  tiles.forEach(t => { t.style.height = ""; t.classList.remove("hub-fit", "hub-big"); });
+  const nav = document.querySelector(".bottom-nav");
+  const ns = nav ? getComputedStyle(nav) : null;
+  const navTop = ns && ns.display !== "none" ? window.innerHeight - nav.offsetHeight - (parseFloat(ns.bottom) || 0) : window.innerHeight;
+  const n = tiles.length;
+  const tryCols = n === 4 ? [1, 2] : [1];
+  for (const cols of tryCols) {
+    v.classList.toggle("hub-2col", cols === 2);
+    tiles.forEach(t => { t.style.height = ""; t.classList.add("hub-fit"); t.classList.remove("hub-big"); });
+    const gap = parseFloat(getComputedStyle(v).rowGap) || 10;
+    const top = tiles[0].getBoundingClientRect().top + window.scrollY;
+    const rows = Math.ceil(n / cols);
+    const h = Math.floor((navTop - gap - top - gap * (rows - 1)) / rows);
+    const need = Math.max(...tiles.map(t => t.scrollHeight)) + 4;
+    if (h < need) continue;
+    const H = Math.min(h, 260);
+    v.style.paddingBottom = "0px";
+    tiles.forEach(t => { t.style.height = H + "px"; if (H >= 120) t.classList.add("hub-big"); });
+    // تأكيد أخير: لا تمرير للصفحة
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over > 0) tiles.forEach(t => { t.style.height = (H - Math.ceil(over / rows)) + "px"; });
+    return;
+  }
+  // الشاشة أقصر من أن تتسع: تبقى البطاقات بحجمها العادي في عمود واحد
+  v.classList.remove("hub-2col"); v.style.paddingBottom = "";
+  tiles.forEach(t => { t.style.height = ""; t.classList.remove("hub-fit", "hub-big"); });
+}
+function hubFitAll(){ HUB_FIT.forEach(hubFit); }
+window.addEventListener("resize", () => { clearTimeout(hubFitAll._t); hubFitAll._t = setTimeout(hubFitAll, 120); });
