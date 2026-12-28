@@ -2531,3 +2531,7 @@ body.night .about-in-settings a{ color:#5eead4; }
 /* منع تكبير الشاشة عند الضغط المتتالي السريع (آيفون): يبقى التكبير بإصبعين متاحًا */
 html{ touch-action:manipulation; }
 .touch, #touchArea, .touch-area, button{ touch-action:manipulation; }
+
+/* v176: مصدر الذكر سطر واحد ثابت تحت العدّاد، ويُعرض كاملًا في نافذة عند الضغط (لا تتحرك الصفحة) */
+#prayer .zikr-src, #morning .zikr-src, #evening .zikr-src, #sleep .zikr-src{ height:20px !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis; }
+.src-full{ font-size:calc(var(--font-base) - 1px); line-height:1.9; margin:4px 0 8px; unicode-bidi:plaintext; }

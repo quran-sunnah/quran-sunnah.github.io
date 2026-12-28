@@ -1325,7 +1325,7 @@ function zikrSrc(key, z){
   let el = document.getElementById(key + "ZikrSrc");
   if (!el) {
     el = document.createElement("div"); el.id = key + "ZikrSrc"; el.className = "zikr-src";
-    el.addEventListener("click", e => { e.stopPropagation(); el.classList.toggle("open"); });
+    el.addEventListener("click", e => { e.stopPropagation(); if (el.dataset.full) openSheet(tr("المصدر"), `<p class="src-full">${escHtml(el.dataset.full)}</p>`); });
     const view = document.getElementById(key);
     const fin = document.getElementById(key + "FinishMsg");
     if (fin && fin.parentNode) fin.parentNode.insertBefore(el, fin); else (view || box.parentNode).appendChild(el);
@@ -1333,6 +1333,7 @@ function zikrSrc(key, z){
   const list = (z && z.src ? z.src : []).filter(t => !/^وإذا أمسى قال/.test(t));
   el.classList.remove("open");
   el.textContent = list.length ? (typeof tr === "function" ? tr("المصدر:") : "المصدر:") + " " + list.join(" ") : "";
+  el.dataset.full = list.join(" ");
   el.hidden = !list.length;
   azkarEnLayout(key); requestAnimationFrame(() => azkarEnLayout(key)); setTimeout(() => azkarEnLayout(key), 120);
 }
@@ -1340,14 +1341,19 @@ function zikrSrc(key, z){
    والعدّاد ثابت ملاصق لأسفل الشاشة الظاهرة (فوق الشريط السفلي) في كل ذكر */
 function azkarEnLayout(key){
   try {
-    if (currentLang() !== "en" || !["morning", "evening", "sleep", "prayer"].includes(key)) return;
+    if (!["morning", "evening", "sleep", "prayer"].includes(key)) return;
     const ar = document.getElementById(key + "ZikrBox"), en = document.getElementById(key + "ZikrEn"), ctr = document.querySelector("#" + key + " .touch");
     if (!ar || !ctr || !ar.offsetParent || !ctr.offsetParent) return;
     const nav = document.getElementById("bottomNav");
     const ns = nav ? getComputedStyle(nav) : null; const navTop = ns && ns.display !== "none" ? window.innerHeight - nav.offsetHeight - (parseFloat(ns.bottom) || 0) : window.innerHeight; // مكان الشريط السفلي الثابت (لا يتأثر بحركته)
     const docTop = el => { let t = 0; while (el) { t += el.offsetTop; el = el.offsetParent; } return t; }; // لا يتأثر بالحركة ولا التمرير
-    const SRC = 36; // مكان سطر المصدر تحت العدّاد
+    const SRC = 40; // مكان سطر المصدر تحت العدّاد (مع هامش يمنع تمرير الصفحة)
     const hasEn = en && !en.hidden;
+    // العدّاد أكبر ويتناسب مع طول الشاشة (ثابت لكل مقاس شاشة، لا يتغير بين الأذكار)
+    const room = navTop - SRC - docTop(ar);
+    const cH = Math.round(Math.max(hasEn ? 100 : 140, Math.min(210, room * 0.36, room - (hasEn ? 150 : 80))));
+    ctr.style.setProperty("height", cH + "px", "important"); ctr.style.setProperty("min-height", cH + "px", "important");
+    const cn = ctr.querySelector(".touch-count"); if (cn) cn.style.fontSize = Math.round(Math.min(72, Math.max(40, cH * 0.34))) + "px";
     const setH = h => { h = Math.max(64, Math.round(h)); ar.style.setProperty("height", h + "px", "important"); ar.style.setProperty("max-height", "none", "important");
       if (hasEn) { en.style.height = h + "px"; } };
     if (en && !hasEn) en.style.height = "";
@@ -1361,7 +1367,7 @@ function azkarEnLayout(key){
       const bottom = docTop(ctr) + ctr.offsetHeight;
       const diff = (navTop - SRC) - bottom;
       if (Math.abs(diff) < 1) break;
-      h += hasEn ? diff / 2 : diff;
+      h += hasEn ? Math.floor(diff / 2) : diff;
       setH(h);
     }
     if (!hasEn && en) en.style.height = "";
