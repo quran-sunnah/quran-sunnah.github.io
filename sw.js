@@ -1,7 +1,9 @@
 // ✅ غيّر رقم الإصدار عند كل تحديث لـ index.html ليصل التحديث للمستخدمين
-const CACHE_NAME = 'quran-app-cache-v178';
+const CACHE_NAME = 'quran-app-cache-v179';
 // 📖 صفحات المصحف في ذاكرة مستقلة لا تُحذف عند تحديث التطبيق
 const MUSHAF_CACHE = 'quran-app-mushaf-v1';
+// 📗 صحيح البخاري: كل كتاب يُحفظ عند أول فتح (غيّر الرقم إذا تغيّرت ملفاته)
+const BUKHARI_CACHE = 'quran-app-bukhari-v1';
 
 // ✅ مسارات نسبية: تعمل في جذر النطاق أو تحت مجلد
 const FILES_TO_CACHE = [
@@ -48,7 +50,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith('quran-app-') && key !== CACHE_NAME && key !== MUSHAF_CACHE).map(key => caches.delete(key))
+        keys.filter(key => key.startsWith('quran-app-') && key !== CACHE_NAME && key !== MUSHAF_CACHE && key !== BUKHARI_CACHE).map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -77,6 +79,19 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // 📗 صحيح البخاري: من الذاكرة أولًا، ويُحفظ كل كتاب عند أول فتح فيعمل بدون إنترنت
+  if (/\/bukhari\/(\d{2}|index)\.json$/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(BUKHARI_CACHE).then(cache =>
+        cache.match(req, { ignoreSearch: true }).then(cached => cached || fetch(req).then(res => {
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        }))
+      )
+    );
+    return;
+  }
 
   // 📖 صفحات المصحف لا تتغير: من الذاكرة أولًا، وتُحفظ عند أول فتح
   if (/\/mushaf\/\d{3}\.webp$/.test(url.pathname) || /\/tafsir\/\d{3}\.js$/.test(url.pathname) || /\/js\/(quran-text|mushaf-ayat|quran-en)\.js$/.test(url.pathname)) {

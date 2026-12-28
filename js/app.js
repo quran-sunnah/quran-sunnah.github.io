@@ -1064,7 +1064,7 @@ function pageTop(){
 function openView(id) {
   if (id === "sunnahDua" || id === "jawamiDua") id = "dua";
 // ✅ مزامنة الرابط مع الصفحة
-  if (location.hash.replace("#", "") !== id) {
+  if (location.hash.replace("#", "") !== id && !(id === "bukhari" && location.hash.startsWith("#bukhari-"))) {
     location.hash = id;
   }
   // ✅ تحديد الوضع الصحيح
@@ -1113,6 +1113,7 @@ pageTop();
   if (id === "search") {
     setTimeout(() => document.getElementById("homeSearch")?.focus(), 80);
   }
+  if (id === "bukhari" && !location.hash.startsWith("#bukhari-")) { renderBukhari(); bkShowGrid(true); }
   if (id === "hisn") {
     ensureHisn().then(() => { renderHisn(); hisnShowGrid(); })
       .catch(() => showToast("تعذّر تحميل حصن المسلم، تحقّق من الاتصال"));
@@ -2088,6 +2089,9 @@ function handleRoute() {
     setTimeout(() => { ensureHisn().then(() => { renderHisn(); hisnOpenChapter(i); }).catch(() => {}); }, 60);
     return;
   }
+  // 📗 صحيح البخاري: #bukhari-<رقم الكتاب> أو #bukhari-<رقم الكتاب>-<رقم الحديث>
+  { const m = route.match(/^bukhari-(\d+)(?:-(\d+))?$/);
+    if (m) { openView("bukhari"); renderBukhari(); setTimeout(() => bkOpenBook(+m[1], m[2] ? +m[2] : 0), 30); return; } }
   if (route.startsWith("fadail-")) {
     const sec = route.slice(7);
     openView("fadail");
@@ -3733,7 +3737,7 @@ function openSheet(title, html){
 function openMoreSheet(){
   const items = [
     ["prayersTime", "clock", "مواقيت الصلاة"],
-    ["hadith", "hadith", "الأحاديث النبوية"],
+    ["hadith", "hadith", "أحاديث مختارة"],
     ["dua", "dua", "الدعاء"],
     ["library", "library", "المكتبة"],
     ["favorites", "star", "المفضلة"],
@@ -6230,7 +6234,7 @@ async function installApp(){
 const ONBOARD = [
   { ic: "quran",   t: "المصحف الشريف", d: "صفحات مصحف المدينة، مع تلاوة الشيخ الحصري وتفسير السعدي." },
   { ic: "azkar",   t: "الأذكار والسبحة", d: "أذكار الصباح والمساء والصلاة والنوم بعدّاد، وسبحة إلكترونية." },
-  { ic: "hadith",  t: "الأحاديث النبوية", d: "أحاديث من صحيحي البخاري ومسلم، مع رقم كل حديث." },
+  { ic: "hadith",  t: "الأحاديث النبوية", d: "أحاديث مختارة من صحيحي البخاري ومسلم، وصحيح البخاري كاملًا، مع رقم كل حديث." },
   { ic: "download", t: "يعمل بلا إنترنت", d: "بعد أول فتح يعمل التطبيق دون اتصال، عدا التلاوة الصوتية." }
 ];
 function showOnboarding(force){
@@ -6950,3 +6954,145 @@ function openSeasonSheet(kind, H){
 
 // خيار «اختر الذكر» في قائمة السبحة بالإنجليزية (أسماء الأذكار نفسها تبقى بالعربية)
 try { if (typeof currentLang === "function" && currentLang() === "en") { const o = document.querySelector('#zikr option[value=""]'); if (o) o.textContent = "Choose a dhikr"; const f = [...document.querySelectorAll('#zikr option')].find(x => x.value === FREE_COUNTER); if (f) f.textContent = "Digital counter"; } } catch (e) {}
+
+/* =========================================================
+   📗 صحيح البخاري كاملًا: 97 كتابًا، كل كتاب في ملف يُحمَّل عند فتحه
+   النص العربي كما في المصدر (بلا تشكيل)، والترجمة رابط إلى Sunnah.com فقط
+   ========================================================= */
+const BK = { index: null, books: {}, cur: null, shown: 0, list: [], focus: 0 };
+const BK_PAGE = 40;
+async function bkIndex(){
+  if (BK.index) return BK.index;
+  const r = await fetch("bukhari/index.json"); if (!r.ok) throw new Error("idx");
+  BK.index = await r.json(); return BK.index;
+}
+async function bkBook(b){
+  if (BK.books[b]) return BK.books[b];
+  const r = await fetch("bukhari/" + String(b).padStart(2, "0") + ".json"); if (!r.ok) throw new Error("book");
+  BK.books[b] = await r.json(); return BK.books[b];
+}
+function bkTitle(x){ return currentLang() === "en" ? x.e : x.t; }
+async function renderBukhari(){
+  const grid = document.getElementById("bkGrid"); if (!grid) return;
+  let idx;
+  try { idx = await bkIndex(); } catch (e) { showToast(tr("تعذّر تحميل صحيح البخاري، تحقّق من الاتصال")); return; }
+  if (grid.dataset.lang !== currentLang()) {
+    grid.innerHTML = "";
+    idx.forEach(x => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "hisn-tile bk-tile";
+      const t = document.createElement("span"); t.className = "ht-t"; t.textContent = bkTitle(x);
+      if (currentLang() === "en") { t.dir = "ltr"; t.lang = "en"; }
+      const n = document.createElement("small"); n.className = "bk-n"; n.textContent = x.f + "–" + x.l; n.dir = "ltr";
+      b.append(t, n); b.onclick = () => { location.hash = "bukhari-" + x.b; };
+      grid.appendChild(b);
+    });
+    grid.dataset.lang = currentLang();
+  }
+  const q = document.getElementById("bkSearch");
+  if (q && !q.dataset.on) { q.dataset.on = "1"; let t; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => bkSearchRun(q.value), 300); }); }
+}
+function bkShowGrid(noNav){
+  if (!noNav && location.hash !== "#bukhari") { location.hash = "bukhari"; return; }
+  document.getElementById("bkBook").hidden = true;
+  const s = document.getElementById("bkSearch");
+  const searching = s && s.value.trim().length >= 2;
+  document.getElementById("bkGrid").hidden = searching;
+  document.getElementById("bkResults").hidden = !searching;
+  document.getElementById("bkSearchInfo").hidden = !searching;
+  document.querySelector("#bukhari .bk-search").hidden = false;
+  document.querySelector("#bukhari .book-by").hidden = false;
+}
+function bkCard(n, text, bookNo){
+  const card = document.createElement("div"); card.className = "hadith-card bk-card"; card.id = "bkh-" + n;
+  const t = document.createElement("div"); t.className = "hadith-text bk-text"; t.textContent = text;
+  const r = document.createElement("div"); r.className = "hadith-source"; r.textContent = "صحيح البخاري (" + n + ")";
+  card.append(t, r);
+  if (currentLang() === "en") {
+    const a = document.createElement("a"); a.className = "bk-en"; a.href = "https://sunnah.com/bukhari:" + n; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "🔗 Read the English translation on Sunnah.com"; a.dir = "ltr";
+    card.appendChild(a);
+  }
+  const tools = document.createElement("div"); tools.className = "card-tools";
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "mini-btn hadith-share"; btn.textContent = "📋 نسخ / مشاركة";
+  const link = location.origin + location.pathname.replace(/index\.html$/, "") + "#bukhari-" + bookNo + "-" + n;
+  btn.onclick = () => handleDuaCopy(text + "\n\nصحيح البخاري (" + n + ")\n\n" + link, "حديث نبوي");
+  tools.appendChild(btn);
+  tools.appendChild(makeImgBtn(() => ({ kind: "hadith", head: "حديث نبوي", text: text.replace(/\s+/g, " ").trim(), source: "صحيح البخاري (" + n + ")" })));
+  tools.appendChild(makeStar({ text: text.replace(/\s+/g, " ").trim(), source: "صحيح البخاري (" + n + ")", type: "حديث · صحيح البخاري" }));
+  card.appendChild(tools);
+  return card;
+}
+async function bkOpenBook(b, focusNum){
+  let idx, list;
+  try { idx = await bkIndex(); list = await bkBook(b); } catch (e) { showToast(tr("هذا الكتاب لم يُفتح من قبل، ويحتاج اتصالًا بالإنترنت أول مرة")); bkShowGrid(true); return; }
+  const x = idx.find(i => i.b === b); if (!x) return;
+  BK.cur = b; BK.list = list; BK.shown = 0;
+  document.getElementById("bkGrid").hidden = true;
+  document.getElementById("bkResults").hidden = true;
+  document.getElementById("bkSearchInfo").hidden = true;
+  document.querySelector("#bukhari .bk-search").hidden = true;
+  document.querySelector("#bukhari .book-by").hidden = true;
+  document.getElementById("bkBook").hidden = false;
+  const h = document.getElementById("bkTitle");
+  h.textContent = bkTitle(x); h.dir = currentLang() === "en" ? "ltr" : "rtl";
+  const sm = document.createElement("small"); sm.className = "fs-count";
+  sm.textContent = " " + (typeof fadailCountLabel === "function" ? fadailCountLabel(x.c) : x.c);
+  h.appendChild(sm);
+  document.getElementById("bkList").innerHTML = "";
+  const need = focusNum ? Math.max(BK_PAGE, list.findIndex(h => h[0] === focusNum) + 5) : BK_PAGE;
+  bkMore(need);
+  if (focusNum) setTimeout(() => { const el = document.querySelector("#bkList #bkh-" + focusNum); if (el) { el.scrollIntoView({ block: "start" }); el.classList.add("bk-focus"); } }, 350);
+  else pageTop();
+}
+function bkMore(count){
+  const box = document.getElementById("bkList"); if (!box) return;
+  const end = Math.min(BK.list.length, BK.shown + (count || BK_PAGE));
+  const frag = document.createDocumentFragment();
+  for (let i = BK.shown; i < end; i++) frag.appendChild(bkCard(BK.list[i][0], BK.list[i][1], BK.cur));
+  box.appendChild(frag); BK.shown = end;
+  const more = document.getElementById("bkMore");
+  more.hidden = BK.shown >= BK.list.length;
+  more.textContent = tr("عرض المزيد") + " (" + (BK.list.length - BK.shown) + ")";
+}
+let bkAll = null, bkHits = [], bkHitShown = 0;
+async function bkSearchRun(v){
+  const info = document.getElementById("bkSearchInfo"), res = document.getElementById("bkResults"), grid = document.getElementById("bkGrid");
+  const q = normAr(String(v || "").trim());
+  if (q.length < 2) { info.hidden = true; res.hidden = true; res.innerHTML = ""; grid.hidden = false; return; }
+  info.hidden = false; grid.hidden = true; res.hidden = false;
+  if (!bkAll) {
+    info.textContent = tr("جارٍ تحميل صحيح البخاري للبحث…");
+    try {
+      const idx = await bkIndex();
+      const books = await Promise.all(idx.map(x => bkBook(x.b)));
+      bkAll = [];
+      books.forEach((L, i) => L.forEach(h => bkAll.push([h[0], h[1], idx[i].b, normAr(h[1])])));
+    } catch (e) { info.textContent = tr("تعذّر تحميل صحيح البخاري، تحقّق من الاتصال"); return; }
+  }
+  const num = /^\d+$/.test(q) ? +q : 0;
+  bkHits = bkAll.filter(h => num ? h[0] === num : h[3].includes(q));
+  bkHitShown = 0; res.innerHTML = "";
+  info.textContent = bkHits.length ? tr("عدد الأحاديث: " + bkHits.length) : tr("لا توجد أحاديث بهذه الكلمة.");
+  bkShowHits();
+}
+function bkShowHits(){
+  const res = document.getElementById("bkResults");
+  res.querySelector(".bk-more")?.remove();
+  const end = Math.min(bkHits.length, bkHitShown + 30);
+  for (let i = bkHitShown; i < end; i++) {
+    const h = bkHits[i];
+    const c = bkCard(h[0], h[1], h[2]); c.removeAttribute("id");
+    const go = document.createElement("button"); go.type = "button"; go.className = "mini-btn bk-go";
+    const bt = BK.index.find(x => x.b === h[2]);
+    go.textContent = "📖 " + (bt ? bkTitle(bt) : "");
+    go.onclick = () => { location.hash = "bukhari-" + h[2] + "-" + h[0]; };
+    c.querySelector(".card-tools").prepend(go);
+    res.appendChild(c);
+  }
+  bkHitShown = end;
+  if (bkHitShown < bkHits.length) {
+    const m = document.createElement("button"); m.type = "button"; m.className = "mini-btn bk-more";
+    m.textContent = tr("عرض المزيد") + " (" + (bkHits.length - bkHitShown) + ")";
+    m.onclick = bkShowHits; res.appendChild(m);
+  }
+}

@@ -411,9 +411,16 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <small class="tile-src">الشيخ عبد الرحمن السعدي</small>
   </button>
 
+<button class="home-tile hub-tile c-purple" onclick="navigate('bukhari')">
+  <span class="tile-ic" data-ic="library"></span>
+  <span>صحيح البخاري</span>
+  <small class="tile-src">للإمام محمد بن إسماعيل البخاري، كاملًا</small>
+</button>
+
 <button class="home-tile hub-tile c-teal" onclick="navigate('hadith')">
   <span class="tile-ic" data-ic="hadith"></span>
-  <span>الأحاديث النبوية</span>
+  <span>أحاديث مختارة</span>
+  <small class="tile-src">من صحيحي البخاري ومسلم</small>
 </button>
 
 <button class="home-tile hub-tile c-blue" onclick="navigate('hisn')">
@@ -435,13 +442,30 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   </div>
 </div>
 
+<!-- 📗 صحيح البخاري كاملًا (يُحمَّل كل كتاب عند فتحه) -->
+<div id="bukhari" class="view hidden">
+  <button class="back-btn" onclick="backLibrary()">⬅ المكتبة</button>
+  <h2>📚 صحيح البخاري</h2>
+  <p class="book-by">«الجامع المسند الصحيح» للإمام محمد بن إسماعيل البخاري رحمه الله، بترقيم الأحاديث المشهور</p>
+  <div class="hisn-search bk-search"><input type="search" id="bkSearch" placeholder="ابحث في صحيح البخاري" aria-label="ابحث في صحيح البخاري" autocomplete="off"></div>
+  <div id="bkSearchInfo" class="bk-info" hidden></div>
+  <div id="bkResults" hidden></div>
+  <div class="hisn-grid bk-grid" id="bkGrid"></div>
+  <div id="bkBook" hidden>
+    <button class="mini-btn hisn-back" type="button" onclick="bkShowGrid()">⬅ الكتب</button>
+    <h3 class="bk-title" id="bkTitle"></h3>
+    <div id="bkList"></div>
+    <button type="button" class="mini-btn bk-more" id="bkMore" hidden onclick="bkMore()">عرض المزيد</button>
+  </div>
+</div>
+
 <!-- 📜 الأحاديث النبوية (صفحة جامعة لأقسام الأحاديث) -->
 <div id="hadith" class="dashboard view hidden">
   <div style="grid-column:1/-1;">
     <button class="back-btn" onclick="backLibrary()">⬅ المكتبة</button>
   </div>
   <div style="grid-column:1/-1;text-align:center;font-weight:bold;font-size:16px;opacity:.75;">
-    الأحاديث النبوية من صحيحي البخاري ومسلم
+    أحاديث مختارة من صحيحي البخاري ومسلم
   </div>
 <button class="home-tile hub-tile c-teal" onclick="navigate('fadail')">
   <span class="tile-ic" data-ic="award"></span>
