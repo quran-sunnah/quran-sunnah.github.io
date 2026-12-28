@@ -67,3 +67,7 @@ h1{ line-height:1.5; }
 .topics .on{ font-weight:700; color:var(--acc); }
 .ayah-box{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
 .ayah{ margin:0; font-family:'Amiri Quran','IBM Plex Arabic',serif; font-size:24px; line-height:2.3; text-align:justify; }
+.basmala{ text-align:center; color:var(--acc); margin-bottom:8px; }
+body.en{ font-family:"IBM Plex Arabic",system-ui,Arial,sans-serif; }
+body.en .list h2{ margin:0 0 4px; font-size:18px; border:0; padding:0; }
+body.en .txt{ font-size:16px; }
