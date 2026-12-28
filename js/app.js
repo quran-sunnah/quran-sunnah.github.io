@@ -1113,6 +1113,7 @@ pageTop();
   if (id === "search") {
     setTimeout(() => document.getElementById("homeSearch")?.focus(), 80);
   }
+  if (id === "hadith" && typeof fillHubCounts === "function") fillHubCounts();
   if (typeof HUB_FIT !== "undefined" && HUB_FIT.includes(id)) { requestAnimationFrame(() => hubFit(id)); setTimeout(() => hubFit(id), 250); }
   if (id === "bukhari" && !location.hash.startsWith("#bukhari-")) { renderBukhari(); bkShowGrid(true); }
   if (id === "hisn") {
@@ -7148,3 +7149,15 @@ function hubFit(id){
 }
 function hubFitAll(){ HUB_FIT.forEach(hubFit); }
 window.addEventListener("resize", () => { clearTimeout(hubFitAll._t); hubFitAll._t = setTimeout(hubFitAll, 120); });
+
+/* v186: عدد الأحاديث تحت كل قسم في صفحة «أحاديث مختارة» */
+function fillHubCounts(){
+  try {
+    const src = { fadail: typeof fadail !== "undefined" ? fadail : [], adab: typeof adab !== "undefined" ? adab : [], tarhib: typeof tarhib !== "undefined" ? tarhib : [] };
+    document.querySelectorAll("[data-hcount]").forEach(el => {
+      const n = (src[el.dataset.hcount] || []).reduce((a, c) => a + c.items.length, 0);
+      if (n) el.textContent = tr(fadailCountLabel(n));
+    });
+  } catch (e) {}
+}
+fillHubCounts();
