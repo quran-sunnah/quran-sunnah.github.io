@@ -4082,9 +4082,22 @@ function khatmaResumePage(k){
 }
 function khatmaStatus(k){
   const day = Math.min(k.days, daysBetween(k.start, todayKey()) + 1);   // اليوم الحالي من الخطة
-  const targetEnd = Math.min(MUSHAF_PAGES, Math.ceil(MUSHAF_PAGES * day / k.days));
-  const prevEnd = Math.min(MUSHAF_PAGES, Math.ceil(MUSHAF_PAGES * (day - 1) / k.days));
-  return { day, targetEnd, prevEnd, from: k.reached + 1, done: k.reached >= MUSHAF_PAGES, pct: Math.round(k.reached / MUSHAF_PAGES * 100) };
+  const base = Math.max(0, Math.min(MUSHAF_PAGES - 1, (k.from || 1) - 1));   // ما قبل صفحة البداية محسوب مقروءًا
+  const span = MUSHAF_PAGES - base;
+  const targetEnd = Math.min(MUSHAF_PAGES, base + Math.ceil(span * day / k.days));
+  const prevEnd = Math.min(MUSHAF_PAGES, base + Math.ceil(span * (day - 1) / k.days));
+  const daysLeft = Math.max(0, k.days - day);   // أيام بعد اليوم
+  const end = new Date(k.start + "T12:00"); end.setDate(end.getDate() + k.days - 1);
+  return { day, targetEnd, prevEnd, from: k.reached + 1, daysLeft, end, done: k.reached >= MUSHAF_PAGES, pct: Math.round(k.reached / MUSHAF_PAGES * 100) };
+}
+/* إعادة توزيع الصفحات الباقية على الأيام الباقية (بنفس تاريخ الختم)، فيزول ما تراكم من الأيام السابقة */
+function khatmaReplan(){
+  const k = getKhatma(); if (!k) return;
+  const st = khatmaStatus(k);
+  const left = st.daysLeft + 1;
+  saveKhatma({ ...k, days: left, start: todayKey(), from: k.reached + 1 });
+  renderKhatmaCard();
+  if (typeof showToast === "function") showToast("وُزّعت الصفحات الباقية على " + left + " يومًا، وموعد الختم كما هو");
 }
 
 function renderKhatmaCard(){
@@ -4109,11 +4122,15 @@ function renderKhatmaCard(){
   const state = remainToday === 0
     ? (ahead > 0 ? `✅ أنهيت ورد اليوم، وأنت متقدّم ${ahead} صفحة` : "✅ أنهيت ورد اليوم")
     : (k.reached < st.prevEnd ? `⚠️ عليك ${st.prevEnd - k.reached} صفحة من الأيام السابقة` : `ورد اليوم: ${remainToday} صفحة`);
+  const behind = k.reached < st.prevEnd && st.daysLeft > 0;
+  const endTxt = st.end.toLocaleDateString(currentLang() === "en" ? "en-GB" : "ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long" });
   box.innerHTML = `
     <div class="kh-top"><b>📅 ختمة في ${k.days} يومًا</b><small>اليوم ${st.day} من ${k.days}</small></div>
     <div class="kh-bar"><span style="width:${st.pct}%"></span></div>
     <div class="kh-row"><span>قرأت حتى صفحة ${k.reached} من ${MUSHAF_PAGES} (${st.pct}٪)</span></div>
     <div class="kh-row"><span>${state}</span></div>
+    ${behind ? `<div class="kh-row"><button type="button" class="kh-replan" onclick="khatmaReplan()">وزّع الباقي على الأيام الباقية</button></div>` : ""}
+    <div class="kh-row kh-end">تختم بإذن الله: ${endTxt}${st.daysLeft ? ` · بقي ${st.daysLeft} يومًا` : " · اليوم آخر يوم"}</div>
     <div class="kh-row kh-range">ورد اليوم: من صفحة ${khatmaResumePage(k)} إلى صفحة ${Math.max(st.targetEnd, khatmaResumePage(k))}</div>
     <div class="kh-actions">
       <button class="primary" onclick="openMushaf(${khatmaResumePage(k)})">📖 اقرأ وردك</button>
@@ -4123,17 +4140,25 @@ function renderKhatmaCard(){
 }
 
 function openKhatmaSetup(){
-  const opt = d => `<button class="opt" onclick="startKhatma(${d})">${d === 30 ? "شهر (30 يومًا)" : d === 60 ? "شهران (60 يومًا)" : d + " أيام"}<small>${Math.ceil(MUSHAF_PAGES / d)} صفحة يوميًا تقريبًا</small></button>`;
+  const opt = d => `<button class="opt" onclick="startKhatma(${d})">${d === 30 ? "شهر (30 يومًا)" : d === 60 ? "شهران (60 يومًا)" : d + " أيام"}<small data-khd="${d}">${Math.ceil(MUSHAF_PAGES / d)} صفحة يوميًا تقريبًا</small></button>`;
   openSheet("📅 ابدأ ختمة جديدة", `
-    <p class="tf-range">اختر مدة الختمة. تبدأ من الصفحة الأولى، ويتقدّم الحساب كلما قرأت الصفحات بالترتيب.</p>
+    <p class="tf-range">اختر صفحة البداية ثم مدة الختمة. يتقدّم الحساب كلما قرأت الصفحات بالترتيب.</p>
+    <div class="rp-grid"><label>البدء من صفحة <input type="number" id="khFrom" min="1" max="604" value="1" inputmode="numeric"></label></div>
+    ${localStorage.getItem("mushafLastPage") && getMushafLast() > 1 ? `<button type="button" class="kh-from-last" onclick="document.getElementById('khFrom').value=${getMushafLast()}">من حيث وقفت: صفحة ${getMushafLast()}</button>` : ""}
     <div class="opt-grid">${[3, 7, 10, 15, 20, 30, 60].map(opt).join("")}</div>
     <div class="rp-grid"><label>مدة أخرى بالأيام <input type="number" id="khDays" min="1" max="365" inputmode="numeric" placeholder="مثل 40"></label></div>
     <div class="sheet-actions"><button class="primary" onclick="startKhatma(+document.getElementById('khDays').value)">ابدأ</button></div>`);
+  // عدد الصفحات اليومية يتغيّر حسب صفحة البداية
+  const fromEl = document.getElementById("khFrom");
+  const upd = () => { const f = Math.max(1, Math.min(MUSHAF_PAGES, parseInt(fromEl.value, 10) || 1)), left = MUSHAF_PAGES - f + 1;
+    document.querySelectorAll("[data-khd]").forEach(x => { x.textContent = tr(Math.ceil(left / +x.dataset.khd) + " صفحة يوميًا تقريبًا"); }); };
+  if (fromEl) { fromEl.addEventListener("input", upd); document.querySelector(".kh-from-last")?.addEventListener("click", () => setTimeout(upd, 0)); }
 }
 function startKhatma(days){
   days = Math.round(days);
   if (!days || days < 1 || days > 365) { if (typeof showToast === "function") showToast("اكتب عدد أيام من 1 إلى 365"); return; }
-  saveKhatma({ days, start: todayKey(), reached: 0 });
+  const from = Math.max(1, Math.min(MUSHAF_PAGES, parseInt(document.getElementById("khFrom")?.value, 10) || 1));
+  saveKhatma({ days, start: todayKey(), reached: from - 1, from });
   closeSheet(); renderKhatmaCard();
   if (typeof showToast === "function") showToast("بدأت ختمة في " + days + " يومًا، وفقك الله");
 }
@@ -5678,7 +5703,7 @@ async function shareCardImage(o){
     + '<div class="sp-tools"><div class="sp-seg" role="group" aria-label="مقاس الصورة"><button type="button" data-sz="auto">تلقائي</button><button type="button" data-sz="square">مربع</button><button type="button" data-sz="story">طولي (ستوري)</button></div>'
     + (o.fadlOpt ? '<button type="button" class="sp-fadl" aria-pressed="false">＋ الفضل</button>' : '')
     + '<div class="sp-fs" role="group" aria-label="حجم الخط"><button type="button" data-fs="-1" aria-label="تصغير الخط">أصغر</button><button type="button" data-fs="1" aria-label="تكبير الخط">أكبر</button></div></div>'
-    + '<div class="sp-note" hidden>صُغّر الخط تلقائيًا ليتسع النص في هذا المقاس</div><div class="sp-lbl">اختر الخلفية</div><div class="sp-row" data-k="auto"></div><div class="sp-row" data-k="light"></div><div class="sp-row" data-k="dark"></div><button type="button" class="sp-go">مشاركة الصورة</button>';
+    + '<div class="sp-note" hidden>صُغّر الخط تلقائيًا ليتسع النص في هذا المقاس</div><div class="sp-lbl">اختر الخلفية</div><div class="sp-row" data-k="auto"></div><div class="sp-row" data-k="light"></div><div class="sp-row" data-k="dark"></div><div class="sp-acts"><button type="button" class="sp-save">⬇ حفظ الصورة</button><button type="button" class="sp-go">مشاركة الصورة</button></div>';
   const img = wrap.querySelector("img");
   let cur = sharePalChoice(), sel = (() => { try { return localStorage.getItem("sharePalId") || "auto"; } catch (e) { return "auto"; } })();
   let canvas = null;
@@ -5748,6 +5773,28 @@ async function shareCardImage(o){
         setTimeout(() => URL.revokeObjectURL(a.href), 3000);
         showToast("تم حفظ الصورة");
       }
+    }, "image/png");
+  };
+  // 💾 حفظ الصورة في الجهاز مباشرة (بدون إرسالها لأحد)
+  wrap.querySelector(".sp-save").onclick = () => {
+    if (!canvas) return;
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const d = new Date(), z = n => String(n).padStart(2, "0");
+      const name = "quran-sunnah-" + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + ".png";
+      const file = new File([blob], name, { type: "image/png" });
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      // آيفون لا يسمح للمواقع بالحفظ في «الصور» مباشرة: نفتح قائمة النظام وفيها «حفظ الصورة»
+      if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+        showToast(tr("اختر «حفظ الصورة» لتُحفظ في الصور"));
+        navigator.share({ files: [file] }).catch(() => {});
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      showToast(tr("تم حفظ الصورة في الجهاز (مجلد التنزيلات، وتظهر في الاستوديو)"));
     }, "image/png");
   };
   openSheet("مشاركة صورة", wrap);

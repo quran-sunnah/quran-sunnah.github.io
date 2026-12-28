@@ -2535,3 +2535,16 @@ html{ touch-action:manipulation; }
 /* v176: مصدر الذكر سطر واحد ثابت تحت العدّاد، ويُعرض كاملًا في نافذة عند الضغط (لا تتحرك الصفحة) */
 #prayer .zikr-src, #morning .zikr-src, #evening .zikr-src, #sleep .zikr-src{ height:20px !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis; }
 .src-full{ font-size:calc(var(--font-base) - 1px); line-height:1.9; margin:4px 0 8px; unicode-bidi:plaintext; }
+/* v177: زرّا حفظ الصورة ومشاركتها جنبًا إلى جنب */
+.sp-acts{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+.sp-acts .sp-go{ margin-top:0 !important; }
+.sp-acts .sp-save{ border:1.5px solid var(--primary, #0f766e); background:transparent; color:var(--primary, #0f766e); border-radius:14px; min-height:48px; font:600 15px 'IBM Plex Arabic', sans-serif; cursor:pointer; }
+body.night .sp-acts .sp-save{ color:#5eead4; border-color:#5eead4; }
+/* v177: الختمة — موعد الختم، وإعادة التوزيع، والبدء من صفحة */
+.kh-end{ color:#64748b; font-size:13px; }
+body.night .kh-end{ color:#94a3b8; }
+.kh-replan{ border:1px solid var(--accent, #0f766e); background:transparent; color:var(--accent, #0f766e); border-radius:10px; padding:6px 12px; font:600 13px 'IBM Plex Arabic', sans-serif; cursor:pointer; }
+body.night .kh-replan{ color:#5eead4; border-color:#5eead4; }
+.kh-from-last{ display:block; margin:-2px 0 10px; border:1px dashed var(--accent, #0f766e); background:transparent; color:var(--accent, #0f766e); border-radius:10px; padding:7px 12px; font:600 13px 'IBM Plex Arabic', sans-serif; cursor:pointer; }
+body.night .kh-from-last{ color:#5eead4; border-color:#5eead4; }
+.sp-acts .sp-go{ background:var(--accent, #0f766e) !important; color:#fff !important; border-color:transparent !important; border-radius:14px; min-height:48px; }
