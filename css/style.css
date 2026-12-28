@@ -2527,3 +2527,7 @@ body.night .about-in-settings a{ color:#5eead4; }
   html:not(.lang-en) #mrSurah{ font-size:13px; }
   #mrJuz{ font-size:10.5px; }
 }
+
+/* منع تكبير الشاشة عند الضغط المتتالي السريع (آيفون): يبقى التكبير بإصبعين متاحًا */
+html{ touch-action:manipulation; }
+.touch, #touchArea, .touch-area, button{ touch-action:manipulation; }
