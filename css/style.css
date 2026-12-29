@@ -2615,3 +2615,5 @@ body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-txt .ay.h
 .sel-hint{ position:absolute; left:50%; transform:translateX(-50%); bottom:84px; z-index:30; display:flex; align-items:center; gap:10px; max-width:calc(100% - 24px); padding:10px 12px 10px 14px; border-radius:14px; background:#1f2937; color:#fff; font-size:14px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
 .sel-hint button{ flex:none; border:0; border-radius:10px; padding:6px 12px; background:rgba(255,255,255,.15); color:#fff; font:inherit; font-weight:600; }
 .ayah-menu .opt{ flex-direction:row; justify-content:flex-start; gap:8px; text-align:start; }
+.mr-bottom .mr-bg-btn{ display:none; flex:none; width:42px; min-width:42px; padding:0; align-items:center; justify-content:center; }
+.mushaf-reader.txt-mode .mr-bottom .mr-bg-btn{ display:flex; }

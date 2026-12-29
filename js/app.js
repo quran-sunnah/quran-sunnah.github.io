@@ -3024,7 +3024,7 @@ function showMushafPage(p, fromRecite){
       const [fs, fa] = flashAyah; flashAyah = null;
       highlightAyah(fs, fa);
       setTimeout(() => { if (!recite.active && !tafsirState.open) clearHighlight(); }, 3500);
-    }
+    } else markLastListen(p);
   };
   const txtMode = mushafMode() === "text";
   applyMushafModeUI();
@@ -3277,6 +3277,13 @@ function setMushafMode(v){
   try { updateMushafOfflineInfo(); } catch (e) {}
   const r = document.getElementById("mushafReader");
   if (r && !r.classList.contains("hidden")) showMushafPage(mushafPage, true);
+}
+const MUSHAF_BGS = ["auto", "white", "sepia", "dark"];
+const MUSHAF_BG_NAMES = { auto: "تلقائي (حسب المظهر)", white: "أبيض", sepia: "بني فاتح", dark: "داكن" };
+function cycleMushafBg(){
+  const cur = mushafBg(), nx = MUSHAF_BGS[(MUSHAF_BGS.indexOf(cur) + 1) % MUSHAF_BGS.length];
+  setMushafBg(nx);
+  showToast(tr("الخلفية: ") + tr(MUSHAF_BG_NAMES[nx]));
 }
 function setMushafBg(v){
   try { localStorage.setItem("mushafBg", v); } catch (e) {}
@@ -6911,6 +6918,17 @@ function showListenResume(){
   const sn = quranSurahs[v.s - 1] ? quranSurahs[v.s - 1].n : "";
   b.querySelector(".lr-txt").textContent = "أكمل الاستماع: سورة " + sn + "، الآية " + toArabicDigits(v.a);
   b.classList.remove("hidden");
+  markLastListen(mushafPage);
+}
+/* تلوين الآية التي توقّف عندها الاستماع إن كانت في الصفحة المفتوحة */
+async function markLastListen(p){
+  const v = getReciteLast();
+  if (!v || recite.active || ayahSel.picking || ayahSel.menu || tafsirState.open) return;
+  try { if (sessionStorage.getItem("listenResumeOff")) return; } catch (e) {}
+  try { await loadAyatData(); buildAyatIndex(); } catch (e) { return; }
+  if (p !== mushafPage || recite.active || recite.index[v.s * 1000 + v.a] !== p) return;
+  if (mushafMode() === "text" && document.getElementById("mrTxt")?.dataset.p !== String(p)) return;
+  highlightAyah(v.s, v.a);
 }
 async function resumeListening(){
   const v = getReciteLast();
@@ -6922,7 +6940,7 @@ async function resumeListening(){
   recite.active = true;
   playAyah(v.s, v.a, false);
 }
-function dismissListenResume(){ try { sessionStorage.setItem("listenResumeOff", "1"); } catch (e) {} hideListenResume(); }
+function dismissListenResume(){ try { sessionStorage.setItem("listenResumeOff", "1"); } catch (e) {} hideListenResume(); if (!recite.active) clearHighlight(); }
 window.addEventListener("hashchange", () => { if (String(location.hash).startsWith("#mushaf-")) setTimeout(showListenResume, 400); });
 setTimeout(() => { if (String(location.hash).startsWith("#mushaf-")) showListenResume(); }, 1200);
 
