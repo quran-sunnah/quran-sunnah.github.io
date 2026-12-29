@@ -3328,7 +3328,7 @@ async function downloadSurahAudio(s){
   async function one([ss, aa, g]){
     const key = ayahUrl(ss, aa);
     if (await c.match(key)) return true;
-    const srcs = [key];
+    const srcs = [key, altAyahUrl(key, 1), "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3"];
     for (const u of srcs) {
       try {
         const r = await fetch(u, { mode: "cors" });
@@ -4132,8 +4132,17 @@ function playAyah(s, a, withBasmala){
 }
 
 /* مصادر احتياطية لنفس التلاوة (الحصري مرتّل): إن تعذّر مصدر جُرّب الذي بعده */
+/* مصدر احتياطي للتلاوة نفسها (الحصري مرتّلًا): يُستخدم تلقائيًا فقط إذا تعذّر EveryAyah */
 function altAyahUrl(url, step){
-  return null;   // مصدر واحد للتلاوة (EveryAyah)
+  const m = /(\d{3})(\d{3})\.mp3$/.exec(url || "");
+  if (!m) return null;
+  const s = +m[1], a = +m[2];
+  if (step === 1) return "https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/" + m[1] + m[2] + ".mp3";
+  if (step === 2 && recite.counts && recite.counts[s]) {
+    let g = a; for (let i = 1; i < s; i++) g += recite.counts[i] || 0;
+    return "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3";
+  }
+  return null;
 }
 function ensureReciteAudio(){
   if (recite.audio) return;
