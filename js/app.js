@@ -3076,6 +3076,7 @@ function showMushafPage(p, fromRecite){
   const afterLoad = () => {
     fitMushafPage();
     try { updateMrJuz(p); } catch (e) {}
+    if (hifz.on) try { refreshRecBtn(); } catch (e) {}
     if (recite.active && recite.phase === "ayah") highlightAyah(recite.s, recite.a);
     else if (flashAyah && flashAyah[2] === p) {
       const [fs, fa] = flashAyah; flashAyah = null;
@@ -3176,17 +3177,92 @@ function toggleHifz(force){
   box?.querySelectorAll(".w.shown").forEach(w => w.classList.remove("shown"));
   document.getElementById("mrHifzBtn")?.classList.toggle("on", hifz.on);
   let h = document.getElementById("hifzBar");
-  if (!hifz.on) { h?.remove(); return; }
+  if (!hifz.on) { if (recOn()) rec.mr.stop(); h?.remove(); return; }
   try { cancelAyahPick(); } catch (e) {}
   if (!h) {
     h = document.createElement("div");
     h.id = "hifzBar"; h.className = "sel-hint hifz-bar"; h.setAttribute("role", "status");
     showToast(tr("وضع الحفظ: اضغط على الكلمة لإظهارها"));
-    h.innerHTML = `<button type="button" onclick="hifzRevealNext()">${tr("الآية التالية")}</button>
+    h.innerHTML = `<button type="button" id="hifzRecBtn" onclick="hifzRecToggle()"></button>
+      <button type="button" id="hifzMyRec" onclick="openRecSheet(mushafPage)" hidden>${tr("▶ تسميعي")}</button>
+      <button type="button" onclick="hifzRevealNext()">${tr("الآية التالية")}</button>
       <button type="button" onclick="hifzHideAll()">${tr("إخفاء الكل")}</button>
       <button type="button" onclick="toggleHifz(false)" aria-label="${tr("إنهاء وضع الحفظ")}">✕</button>`;
     document.getElementById("mushafReader")?.appendChild(h);
   }
+}
+/* 🎙️ تسجيل التسميع في وضع الحفظ: يبقى على الجهاز فقط (آخر تسجيل لكل صفحة) */
+const REC_CACHE = "quran-rec-v1";
+const rec = { mr: null, chunks: [], stream: null, t0: 0, timer: null, page: 0 };
+function recKey(p){ return new URL("rec/p" + p, location.href).href; }
+function recOn(){ return !!(rec.mr && rec.mr.state === "recording"); }
+async function hifzRecToggle(){
+  if (recOn()) { rec.mr.stop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { showToast(tr("التسجيل غير مدعوم في هذا المتصفح.")); return; }
+  try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { showToast(tr("لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات المتصفح ثم أعد المحاولة.")); return; }
+  if (recite.active) stopRecite();
+  rec.chunks = []; rec.page = mushafPage;
+  let mr;
+  try { mr = new MediaRecorder(rec.stream); } catch (e) { rec.stream.getTracks().forEach(t => t.stop()); showToast(tr("التسجيل غير مدعوم في هذا المتصفح.")); return; }
+  rec.mr = mr;
+  mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+  mr.onstop = async () => {
+    clearInterval(rec.timer);
+    try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    updateRecUI();
+    const blob = new Blob(rec.chunks, { type: mr.mimeType || "audio/webm" });
+    if (blob.size < 500) return;
+    try { const c = await caches.open(REC_CACHE); await c.put(recKey(rec.page), new Response(blob, { headers: { "Content-Type": blob.type } })); } catch (e) {}
+    refreshRecBtn();
+    if (hifz.on) openRecSheet(rec.page, blob);
+  };
+  mr.start(); rec.t0 = Date.now();
+  rec.timer = setInterval(updateRecUI, 500); updateRecUI();
+}
+function updateRecUI(){
+  const b = document.getElementById("hifzRecBtn"); if (!b) return;
+  const on = recOn(), sec = on ? Math.floor((Date.now() - rec.t0) / 1000) : 0;
+  b.classList.toggle("rec-on", on);
+  if (on) b.innerHTML = "⏹ <bdi dir=\"ltr\">" + toArabicDigits(Math.floor(sec / 60)) + ":" + toArabicDigits(String(sec % 60).padStart(2, "0")) + "</bdi>";
+  else b.textContent = tr("🎙 تسجيل");
+  b.setAttribute("aria-label", on ? tr("إيقاف التسجيل") : tr("تسجيل التسميع"));
+}
+async function refreshRecBtn(){
+  const b = document.getElementById("hifzMyRec"); if (!b) return;
+  let has = false;
+  try { has = !!(await (await caches.open(REC_CACHE)).match(recKey(mushafPage))); } catch (e) {}
+  b.hidden = !has;
+}
+async function openRecSheet(p, blob){
+  if (!blob) { try { const r = await (await caches.open(REC_CACHE)).match(recKey(p)); if (r) blob = await r.blob(); } catch (e) {} }
+  if (!blob) { showToast(tr("لا يوجد تسجيل لهذه الصفحة.")); return; }
+  const url = URL.createObjectURL(blob);
+  const wrap = document.createElement("div"); wrap.className = "rec-sheet";
+  wrap.innerHTML = `<p class="tf-range">${tr("استمع لتسميعك، ثم أظهر الآيات لتراجع بنفسك. التسجيل محفوظ على جهازك فقط.")}</p>
+    <audio controls preload="auto"></audio>
+    <div class="opt-grid one ayah-menu">
+      <button class="opt" data-a="show">👁️ ${tr("إظهار آيات الصفحة")}</button>
+      <button class="opt" data-a="husary">🎧 ${tr("تلاوة الحصري لهذه الصفحة")}</button>
+      <button class="opt" data-a="again">🎙 ${tr("تسجيل جديد")}</button>
+      <button class="opt" data-a="del">🗑️ ${tr("حذف التسجيل")}</button>
+    </div>`;
+  wrap.querySelector("audio").src = url;
+  wrap.querySelector('[data-a="show"]').onclick = () => { closeSheet(); if (mushafPage === p) document.querySelectorAll("#mrTxt .w").forEach(w => w.classList.add("shown")); };
+  wrap.querySelector('[data-a="husary"]').onclick = async () => {
+    unlockReciteAudio(); closeSheet();
+    try { await loadAyatData(); } catch (e) { return; }
+    buildAyatIndex();
+    const f = pageFirstAyah(p); if (!f) return;
+    recite.active = true; playAyah(f[0], f[1], true);
+    reciteTimer.mode = "page"; document.getElementById("raTimer")?.classList.add("on");
+  };
+  wrap.querySelector('[data-a="again"]').onclick = () => { closeSheet(); hifzHideAll(); hifzRecToggle(); };
+  wrap.querySelector('[data-a="del"]').onclick = async () => {
+    try { await (await caches.open(REC_CACHE)).delete(recKey(p)); } catch (e) {}
+    closeSheet(); refreshRecBtn(); showToast(tr("حُذف التسجيل"));
+  };
+  openSheet(tr("🎙 تسميعك") + " · " + tr("صفحة") + " " + toArabicDigits(p), wrap);
 }
 function hifzRevealNext(){
   const ay = [...document.querySelectorAll("#mrTxt .ay")].find(a => a.querySelector(".w:not(.m):not(.shown)"));
@@ -3357,6 +3433,7 @@ function showSelHint(on){
     h.innerHTML = `<span>${tr("اضغط على آخر آية تريدها في المقطع")}</span><button type="button" onclick="cancelAyahPick()">${tr("إلغاء")}</button>`;
     document.getElementById("mushafReader")?.appendChild(h);
   }
+  updateRecUI(); refreshRecBtn();
 }
 function cancelAyahPick(){
   ayahSel.picking = false; showSelHint(false);

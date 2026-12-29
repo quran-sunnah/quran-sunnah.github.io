@@ -2659,3 +2659,7 @@ body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-txt .ay.h
 .tcrop .tc-box .tl{ display:block; }
 .tcrop .ay.tsel{ background:rgba(255,200,40,.28); }
 body.night .tcrop{ background:#141414; color:#ececec; border-color:rgba(255,255,255,.08); }
+.hifz-bar{ flex-wrap:wrap; max-width:calc(100% - 16px); box-sizing:border-box; }
+#hifzRecBtn.rec-on{ background:#dc2626 !important; color:#fff; }
+.rec-sheet audio{ width:100%; margin:6px 0 12px; }
+.hifz-bar{ width:max-content; }

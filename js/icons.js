@@ -38,6 +38,7 @@ const ICONS = {
  "share": "<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />",
  "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />",
  "contrast": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 18a6 6 0 0 0 0-12v12z\" fill=\"currentColor\" />",
+ "mic": "<path d=\"M12 19v3\" /> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\" /> <rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\" />",
  "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\" /> <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />",
  "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\" /> <path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\" /> <path d=\"M5 21h14\" />",
  "book-check": "<path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\" /> <path d=\"m9 9.5 2 2 4-4\" />",
@@ -99,7 +100,7 @@ else fillIcons();
    (لا يمس نصوص القرآن والأحاديث والأذكار)
    ========================================================= */
 const EMOJI_ICON = {
-  "✅":"circle-check","🎨":"palette","🌱":"sprout","📗":"book-check","📙":"hisn","📔":"asma","📖":"quran","📅":"calendar-days","📆":"calendar","🌙":"evening",
+  "✅":"circle-check","🎙️":"mic","🎙":"mic","🎨":"palette","🌱":"sprout","📗":"book-check","📙":"hisn","📔":"asma","📖":"quran","📅":"calendar-days","📆":"calendar","🌙":"evening",
   "🎉":"party-popper","📿":"tasbeeh","📘":"book-text","🎧":"headphones","📊":"chart-column","⏲":"timer","🔁":"repeat",
   "🕰️":"clock","🕰":"clock","⏰":"clock","⭐":"star","☆":"star","★":"star","📋":"copy","🤲":"dua","⚠️":"triangle-alert","⚠":"triangle-alert","🕌":"prayer",
   "🌟":"sparkles","✨":"sparkles","🙈":"eye-off","📍":"map-pin","🌅":"morning","🔍":"search","📴":"wifi-off","🔖":"bookmark",
