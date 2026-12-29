@@ -3189,13 +3189,13 @@ function toggleHifz(force){
     // لوحة وضع الحفظ: داخل تخطيط القارئ (فوق الشريط السفلي) فلا تغطي أسطر الصفحة
     h = document.createElement("div");
     h.id = "hifzBar"; h.className = "hifz-panel";
-    h.innerHTML = `<div class="hz-head"><b>${tr("وضع الحفظ")}</b><span>${tr("اضغط على الكلمة لإظهارها")}</span>
+    h.innerHTML = `<div class="hz-head"><b>${tr("وضع الحفظ")}</b><span>${tr("اضغط الكلمة لإظهارها")}</span>
         <button type="button" class="hz-x" onclick="toggleHifz(false)" aria-label="${tr("إنهاء وضع الحفظ")}">✕</button></div>
       <div class="hz-row">
         <button type="button" class="hz-btn hz-rec" id="hifzRecBtn" onclick="hifzRecToggle()"><span class="hz-ic">🎙</span><small class="hz-l"></small></button>
         <button type="button" class="hz-btn" onclick="hifzRevealNext()"><span class="hz-ic">👁️</span><small>${tr("إظهار آية")}</small></button>
         <button type="button" class="hz-btn" onclick="hifzHideAll()"><span class="hz-ic">🙈</span><small>${tr("إخفاء الكل")}</small></button>
-        <button type="button" class="hz-btn" id="hifzMyRec" onclick="openRecSheet(mushafPage)" hidden><span class="hz-ic">▶️</span><small>${tr("تسميعي")}</small></button>
+        <button type="button" class="hz-btn" id="hifzMyRec" onclick="openRecSheet(mushafPage)" hidden><span class="hz-ic">🎧</span><small>${tr("تسميعي")}</small></button>
       </div>`;
     const bottom = reader?.querySelector(".mr-bottom");
     if (bottom) reader.insertBefore(h, bottom); else reader?.appendChild(h);
@@ -3215,10 +3215,10 @@ async function hifzRecToggle(){
   if (!asked) {
     // قبل أول تسجيل: شرح سؤال المتصفح عن الميكروفون
     const w = document.createElement("div");
-    w.innerHTML = `<p class="tf-range">${tr("سجّل تسميعك ثم استمع له وراجع نفسك. سيسألك المتصفح مرة واحدة عن السماح باستخدام الميكروفون، فاختر «سماح». التسجيل يبقى على جهازك فقط ولا يُرفع لأي مكان.")}</p>
+    w.innerHTML = `<p class="tf-range">${tr("سيطلب المتصفح إذن الميكروفون مرة واحدة، والتسجيل يبقى على جهازك.")}</p>
       <div class="sheet-actions"><button type="button" class="primary">${tr("ابدأ التسجيل")}</button></div>`;
     w.querySelector("button").onclick = () => { try { localStorage.setItem("micInfo", "1"); } catch (e) {} closeSheet(); hifzRecToggle(); };
-    openSheet(tr("🎙 تسجيل التسميع"), w);
+    openSheet(tr("🎙 التسجيل"), w);
     return;
   }
   try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
@@ -3264,13 +3264,13 @@ async function openRecSheet(p, blob){
   if (!blob) { showToast(tr("لا يوجد تسجيل لهذه الصفحة.")); return; }
   const url = URL.createObjectURL(blob);
   const wrap = document.createElement("div"); wrap.className = "rec-sheet";
-  wrap.innerHTML = `<p class="tf-range">${tr("استمع لتسميعك، ثم أظهر الآيات لتراجع بنفسك. التسجيل محفوظ على جهازك فقط.")}</p>
+  wrap.innerHTML = `<p class="tf-range">${tr("استمع، ثم أظهر الآيات للمراجعة.")}</p>
     <audio controls preload="auto"></audio>
     <div class="opt-grid one ayah-menu">
-      <button class="opt" data-a="show">👁️ ${tr("إظهار آيات الصفحة")}</button>
-      <button class="opt" data-a="husary">🎧 ${tr("تلاوة الحصري لهذه الصفحة")}</button>
+      <button class="opt" data-a="show">👁️ ${tr("إظهار الآيات")}</button>
+      <button class="opt" data-a="husary">🎧 ${tr("تلاوة الحصري")}</button>
       <button class="opt" data-a="again">🎙 ${tr("تسجيل جديد")}</button>
-      <button class="opt" data-a="del">🗑️ ${tr("حذف التسجيل")}</button>
+      <button class="opt" data-a="del">🗑️ ${tr("حذف")}</button>
     </div>`;
   wrap.querySelector("audio").src = url;
   wrap.querySelector('[data-a="show"]').onclick = () => { closeSheet(); if (mushafPage === p) document.querySelectorAll("#mrTxt .w").forEach(w => w.classList.add("shown")); };
@@ -3301,17 +3301,19 @@ async function deleteRec(p){
   try { updateQuranTiles(); } catch (e) {}
 }
 let recListAudio = null;
+const RP_SVG = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const RP_PLAY = RP_SVG('<polygon points="7 4 19 12 7 20 7 4"/>'), RP_PAUSE = RP_SVG('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>');
 async function openRecList(){
   const pages = await recPages(), meta = recMeta();
   pages.sort((a, b) => ((meta[b] || {}).t || 0) - ((meta[a] || {}).t || 0));
   const wrap = document.createElement("div"); wrap.className = "rec-list";
   if (!pages.length) {
-    wrap.innerHTML = `<p class="tf-range">${tr("لا توجد تسجيلات بعد. افتح المصحف، وشغّل وضع الحفظ، ثم اضغط «تسجيل» وسمّع من حفظك.")}</p>`;
+    wrap.innerHTML = `<p class="tf-range">${tr("لا توجد تسجيلات. سجّل من وضع الحفظ في المصحف.")}</p>`;
   }
   pages.forEach(p => {
     const m = meta[p] || {};
     const row = document.createElement("div"); row.className = "bm-row rec-row";
-    const play = document.createElement("button"); play.type = "button"; play.className = "rec-play"; play.textContent = "▶"; play.setAttribute("aria-label", tr("تشغيل التسجيل"));
+    const play = document.createElement("button"); play.type = "button"; play.className = "rec-play"; play.innerHTML = RP_PLAY; play.setAttribute("aria-label", tr("تشغيل التسجيل"));
     const info = document.createElement("div"); info.className = "bm-info";
     info.innerHTML = "<b></b><small></small>";
     info.querySelector("b").textContent = "سورة " + surahOfPage(p).n + " · صفحة " + toArabicDigits(p);
@@ -3320,16 +3322,16 @@ async function openRecList(){
     info.querySelector("small").textContent = [when, dur].filter(Boolean).join(" · ");
     const go = document.createElement("button"); go.type = "button"; go.className = "bm-go"; go.textContent = tr("فتح الصفحة");
     go.onclick = () => { closeSheet(); openMushaf(p, "hifz"); setTimeout(() => { try { toggleHifz(true); } catch (e) {} }, 700); };
-    const del = document.createElement("button"); del.type = "button"; del.className = "rec-del"; del.textContent = "🗑️"; del.setAttribute("aria-label", tr("حذف التسجيل"));
+    const del = document.createElement("button"); del.type = "button"; del.className = "rec-del"; del.innerHTML = RP_SVG('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'); del.setAttribute("aria-label", tr("حذف التسجيل"));
     del.onclick = async () => { if (recListAudio) recListAudio.pause(); await deleteRec(p); showToast(tr("حُذف التسجيل")); openRecList(); };
     play.onclick = async () => {
-      if (recListAudio && recListAudio._p === p && !recListAudio.paused) { recListAudio.pause(); play.textContent = "▶"; return; }
-      if (recListAudio) { recListAudio.pause(); wrap.querySelectorAll(".rec-play").forEach(b => b.textContent = "▶"); }
+      if (recListAudio && recListAudio._p === p && !recListAudio.paused) { recListAudio.pause(); play.innerHTML = RP_PLAY; return; }
+      if (recListAudio) { recListAudio.pause(); wrap.querySelectorAll(".rec-play").forEach(b => b.innerHTML = RP_PLAY); }
       try {
         const r = await (await caches.open(REC_CACHE)).match(recKey(p)); if (!r) return;
         recListAudio = new Audio(URL.createObjectURL(await r.blob())); recListAudio._p = p;
-        recListAudio.onended = () => { play.textContent = "▶"; };
-        await recListAudio.play(); play.textContent = "⏸";
+        recListAudio.onended = () => { play.innerHTML = RP_PLAY; };
+        await recListAudio.play(); play.innerHTML = RP_PAUSE;
       } catch (e) { showToast(tr("تعذّر تشغيل التسجيل")); }
     };
     row.append(play, info, go, del);
