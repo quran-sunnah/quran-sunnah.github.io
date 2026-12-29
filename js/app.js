@@ -7586,6 +7586,8 @@ function dailyThemeOf(day, H0){
   if (H && H.m === 12 && H.d <= 13) return { kind: "sec", id: "hajj", k: day };
   if (!H) return null;
   if (H.m === 8 && H.d === 29) return { kind: "ref", ref: "البخاري (1914)" };
+  // v209: صيام النبي ﷺ في شعبان: أول الشهر وكل اثنين وخميس منه
+  if (H.m === 8 && (H.d === 1 || wd === 1 || wd === 4)) return { kind: "pool", refs: ["البخاري (1969)", "البخاري (1970)"], k: H.d };
   if (H.m === 10 && H.d === 2) return { kind: "ref", ref: "(1164)" };
   if (H.m === 1 && H.d === 1) return { kind: "ref", ref: "(1163)" };
   if (H.m === 1 && H.d === 9) return { kind: "ref", ref: "(1162)", txt: /عاشوراء/ };
@@ -7863,7 +7865,8 @@ function hubFit(id){
     tiles.forEach(t => { t.style.height = ""; t.classList.add("hub-fit"); t.classList.remove("hub-big"); });
     const gap = parseFloat(getComputedStyle(v).rowGap) || 10;
     const top = tiles[0].getBoundingClientRect().top + window.scrollY;
-    const rows = Math.ceil(n / cols);
+    // v209: صفحة الأحاديث بثلاث بطاقات تأخذ حجم بطاقات الصفحات ذات الأربع، ويبقى مكان الرابعة فارغًا
+    const rows = Math.ceil((id === "hadith" ? Math.max(n, 4) : n) / cols);
     const h = Math.floor((navTop - gap - top - gap * (rows - 1)) / rows);
     const need = Math.max(...tiles.map(t => t.scrollHeight)) + 4;
     if (h < need) continue;
