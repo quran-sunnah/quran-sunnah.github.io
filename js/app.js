@@ -3144,7 +3144,9 @@ function showMushafPage(p, fromRecite){
 function updateMrJuz(p){
   const jEl = document.getElementById("mrJuz"); if (!jEl) return;
   const j = juzOfPage(p);
-  const jt = window.innerWidth < 430 ? "الجزء " + toArabicDigits(quranJuz.indexOf(j) + 1) : j.n;
+  const jn = quranJuz.indexOf(j) + 1;
+  if (typeof currentLang === "function" && currentLang() === "en") { jEl.textContent = "Juz " + jn + " · " + hizbLabel(p, true); return; }
+  const jt = window.innerWidth < 430 ? "الجزء " + toArabicDigits(jn) : j.n;
   jEl.textContent = jt + " · " + hizbLabel(p);
 }
 /* 📑 ربع الحزب في أعلى الصفحة (بحسب أول آية في الصفحة) */
@@ -3155,7 +3157,7 @@ function pageFirstAyah(p){
   } catch (e) {}
   return null;
 }
-function hizbLabel(p){
+function hizbLabel(p, en){
   if (typeof quranHizbQ === "undefined") return "";
   const f = pageFirstAyah(p), key = f ? f[0] * 1000 + f[1] : null;
   let r = 0;
@@ -3164,6 +3166,7 @@ function hizbLabel(p){
     if (key !== null ? s * 1000 + a <= key : qp <= p) r = i; else break;
   }
   const h = Math.floor(r / 4) + 1, q = r % 4;
+  if (en) return ["Hizb ", "¼ Hizb ", "½ Hizb ", "¾ Hizb "][q] + h;
   return ["الحزب ", "ربع الحزب ", "نصف الحزب ", "ثلاثة أرباع الحزب "][q] + toArabicDigits(h);
 }
 
