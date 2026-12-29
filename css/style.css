@@ -2617,3 +2617,14 @@ body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-txt .ay.h
 .ayah-menu .opt{ flex-direction:row; justify-content:flex-start; gap:8px; text-align:start; }
 .mr-bottom .mr-bg-btn{ display:none; flex:none; width:42px; min-width:42px; padding:0; align-items:center; justify-content:center; }
 .mushaf-reader.txt-mode .mr-bottom .mr-bg-btn{ display:flex; }
+/* وضع الحفظ */
+.mr-txt.hifz .w:not(.m):not(.shown){ color:transparent !important; background:linear-gradient(transparent 28%, rgba(128,128,128,.24) 28%, rgba(128,128,128,.24) 72%, transparent 72%); }
+.mr-txt.hifz .w.shown{ color:inherit; }
+.mr-txt.hifz .w:not(.m){ cursor:pointer; }
+#mrHifzBtn.on{ background:var(--accent); color:#fff; }
+.hifz-bar{ justify-content:center; gap:8px; bottom:72px; padding:6px 8px; opacity:.94; }
+.hifz-bar button{ padding:6px 10px; }
+.hifz-bar span{ flex-basis:100%; text-align:center; }
+.ad-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 4px; border-bottom:1px solid rgba(128,128,128,.15); }
+.ad-row button{ border:0; border-radius:10px; padding:6px 12px; background:rgba(220,38,38,.1); color:#b91c1c; font:inherit; }
+@media (max-width:440px){ .mushaf-reader.txt-mode .mr-bottom .mb-t{ display:none; } .mushaf-reader.txt-mode .mr-bottom > button:first-child, .mushaf-reader.txt-mode .mr-bottom > button:last-child{ min-width:44px; padding:0 12px; } }

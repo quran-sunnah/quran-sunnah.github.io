@@ -1140,6 +1140,7 @@ if (id === "asma2") {
     renderCalendarToday();
     try { updateMushafOfflineInfo(); } catch (e) {}
     try { applyMushafModeUI(); } catch (e) {}
+    try { renderAudioDlInfo(); } catch (e) {}
     try { renderInstallCard(); } catch (e) {}
     try { renderBackupInfo(); } catch (e) {}
     const lm = document.getElementById("langMode"); if (lm && typeof currentLang === "function") lm.value = currentLang();
@@ -2999,6 +3000,7 @@ function showMushafReader(p){
 
 function closeMushaf(){
   if (recite.active) stopRecite();
+  try { toggleHifz(false); } catch (e) {}
   try { cancelAyahPick(); } catch (e) {}
   const r = document.getElementById("mushafReader");
   if (r) r.classList.add("hidden");
@@ -3019,6 +3021,7 @@ function showMushafPage(p, fromRecite){
   const loading = document.getElementById("mrLoading");
   const afterLoad = () => {
     fitMushafPage();
+    try { updateMrJuz(p); } catch (e) {}
     if (recite.active && recite.phase === "ayah") highlightAyah(recite.s, recite.a);
     else if (flashAyah && flashAyah[2] === p) {
       const [fs, fa] = flashAyah; flashAyah = null;
@@ -3063,8 +3066,7 @@ function showMushafPage(p, fromRecite){
   const names = surahsOnPage(p).map(s => s.n).join(" · ");
   const sEl = document.getElementById("mrSurah");
   if (sEl) sEl.textContent = (window.innerWidth < 430 && currentLang() !== "en") ? names : "سورة " + names; // الشاشة الضيقة: اسم السورة فقط حتى لا يُقص
-  const jEl = document.getElementById("mrJuz");
-  if (jEl) jEl.textContent = juzOfPage(p).n;
+  updateMrJuz(p);
   const range = document.getElementById("mrRange");
   if (range) range.value = p;
   const no = document.getElementById("mrPageNo");
@@ -3083,6 +3085,163 @@ function showMushafPage(p, fromRecite){
   });
 }
 
+
+function updateMrJuz(p){
+  const jEl = document.getElementById("mrJuz"); if (!jEl) return;
+  const j = juzOfPage(p);
+  const jt = window.innerWidth < 430 ? "الجزء " + toArabicDigits(quranJuz.indexOf(j) + 1) : j.n;
+  jEl.textContent = jt + " · " + hizbLabel(p);
+}
+/* 📑 ربع الحزب في أعلى الصفحة (بحسب أول آية في الصفحة) */
+function pageFirstAyah(p){
+  try {
+    if (txtLayout) { for (const ln of txtLayout[p - 1]) if (typeof ln[0] === "number") return [ln[2][0][0], ln[2][0][1]]; }
+    if (typeof MUSHAF_AYAT !== "undefined" && MUSHAF_AYAT[p]) { const it = MUSHAF_AYAT[p][2][0]; return [it[0], it[1]]; }
+  } catch (e) {}
+  return null;
+}
+function hizbLabel(p){
+  if (typeof quranHizbQ === "undefined") return "";
+  const f = pageFirstAyah(p), key = f ? f[0] * 1000 + f[1] : null;
+  let r = 0;
+  for (let i = 0; i < quranHizbQ.length; i++) {
+    const [s, a, qp] = quranHizbQ[i];
+    if (key !== null ? s * 1000 + a <= key : qp <= p) r = i; else break;
+  }
+  const h = Math.floor(r / 4) + 1, q = r % 4;
+  return ["الحزب ", "ربع الحزب ", "نصف الحزب ", "ثلاثة أرباع الحزب "][q] + toArabicDigits(h);
+}
+
+/* 🧠 وضع الحفظ (المصحف المكتوب): تُخفى الكلمات، وتظهر الكلمة بالضغط عليها أو الآية كاملة بزر «الآية التالية» */
+const hifz = { on: false };
+function toggleHifz(force){
+  hifz.on = typeof force === "boolean" ? force : !hifz.on;
+  if (hifz.on && mushafMode() !== "text") hifz.on = false;
+  const box = document.getElementById("mrTxt");
+  box?.classList.toggle("hifz", hifz.on);
+  box?.querySelectorAll(".w.shown").forEach(w => w.classList.remove("shown"));
+  document.getElementById("mrHifzBtn")?.classList.toggle("on", hifz.on);
+  let h = document.getElementById("hifzBar");
+  if (!hifz.on) { h?.remove(); return; }
+  try { cancelAyahPick(); } catch (e) {}
+  if (!h) {
+    h = document.createElement("div");
+    h.id = "hifzBar"; h.className = "sel-hint hifz-bar"; h.setAttribute("role", "status");
+    showToast(tr("وضع الحفظ: اضغط على الكلمة لإظهارها"));
+    h.innerHTML = `<button type="button" onclick="hifzRevealNext()">${tr("الآية التالية")}</button>
+      <button type="button" onclick="hifzHideAll()">${tr("إخفاء الكل")}</button>
+      <button type="button" onclick="toggleHifz(false)" aria-label="${tr("إنهاء وضع الحفظ")}">✕</button>`;
+    document.getElementById("mushafReader")?.appendChild(h);
+  }
+}
+function hifzRevealNext(){
+  const ay = [...document.querySelectorAll("#mrTxt .ay")].find(a => a.querySelector(".w:not(.m):not(.shown)"));
+  if (!ay) { showToast(tr("ظهرت آيات الصفحة كلها")); return; }
+  document.querySelectorAll(`#mrTxt .ay[data-s="${ay.dataset.s}"][data-a="${ay.dataset.a}"] .w`).forEach(w => w.classList.add("shown"));
+}
+function hifzHideAll(){ document.querySelectorAll("#mrTxt .w.shown").forEach(w => w.classList.remove("shown")); }
+function hifzTap(x, y){
+  const el = document.elementFromPoint(x, y);
+  const w = el && el.closest ? el.closest("#mrTxt .w") : null;
+  if (w && !w.classList.contains("m")) { w.classList.toggle("shown"); return true; }
+  return false;
+}
+
+/* 👉 تقليب الصفحة بالسحب (المصحف المكتوب): السحب لليمين للصفحة التالية، ولليسار للسابقة */
+(function setupTxtSwipe(){
+  const stage = document.getElementById("mrStage");
+  if (!stage) return;
+  let x0 = 0, y0 = 0, t0 = 0, multi = false;
+  stage.addEventListener("touchstart", e => { multi = e.touches.length > 1; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+  stage.addEventListener("touchend", e => {
+    if (multi || mushafMode() !== "text") return;
+    if (document.getElementById("mushafReader")?.classList.contains("zoomed")) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Date.now() - t0 > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swipeAt = Date.now();
+    mushafStep(dx > 0 ? 1 : -1);
+  }, { passive: true });
+})();
+let swipeAt = 0;
+
+/* ⬇️ تحميل تلاوة سورة كاملة للاستماع دون إنترنت */
+const AUDIO_CACHE = "quran-audio-v1";
+const offlineAudio = new Map();
+function audioDlSet(){ return new Set(lsJSON("audioDl", [], isArr) || []); }
+function saveAudioDl(set){ try { localStorage.setItem("audioDl", JSON.stringify([...set].sort((a, b) => a - b))); } catch (e) {} }
+function audioKey(url){ const m = /(\d{3})(\d{3})\.mp3$/.exec(url || ""); return m ? ayahUrl(+m[1], +m[2]) : null; }
+async function offlineAudioUrl(url){
+  const k = audioKey(url); if (!k) return null;
+  if (offlineAudio.has(k)) return offlineAudio.get(k);
+  if (!("caches" in window)) return null;
+  try {
+    const r = await (await caches.open(AUDIO_CACHE)).match(k);
+    if (!r) return null;
+    const u = URL.createObjectURL(await r.blob());
+    offlineAudio.set(k, u); return u;
+  } catch (e) { return null; }
+}
+let audioDownloading = 0;
+async function downloadSurahAudio(s){
+  if (audioDownloading || !("caches" in window)) return;
+  try { await loadAyatData(); buildAyatIndex(); } catch (e) { showToast(tr("تعذّر التحميل. تأكد من الاتصال بالإنترنت.")); return; }
+  audioDownloading = s;
+  requestPersistentStorage();
+  const n = recite.counts[s], c = await caches.open(AUDIO_CACHE);
+  let g0 = 0; for (let i = 1; i < s; i++) g0 += recite.counts[i] || 0;
+  const list = []; for (let a = 1; a <= n; a++) list.push([s, a, g0 + a]);
+  if (s !== 1 && s !== 9) list.push([1, 1, 1]);   // البسملة قبل السورة
+  const name = quranSurahs[s - 1].n;
+  const body = openSheet("⬇️ " + "تحميل تلاوة سورة " + name, `<p id="adTxt">${tr("جارٍ التحميل… لا تغلق التطبيق حتى يكتمل.")}</p><div class="mushaf-progress"><span id="adBar"></span></div>`);
+  let done = 0, failed = 0, next = 0;
+  const tick = () => { const b = document.getElementById("adBar"); if (b) b.style.width = Math.round(done / list.length * 100) + "%"; };
+  async function one([ss, aa, g]){
+    const key = ayahUrl(ss, aa);
+    if (await c.match(key)) return true;
+    const srcs = [key, "https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/" + pad3(ss) + pad3(aa) + ".mp3", "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3"];
+    for (const u of srcs) {
+      try {
+        const r = await fetch(u, { mode: "cors" });
+        if (!r.ok) continue;
+        const b = await r.blob();
+        if (b.size < 1000) continue;
+        await c.put(key, new Response(b, { headers: { "Content-Type": "audio/mpeg" } }));
+        return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+  async function worker(){ while (next < list.length) { const it = list[next++]; if (!(await one(it))) failed++; done++; tick(); } }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  audioDownloading = 0;
+  const t = document.getElementById("adTxt");
+  if (!failed) {
+    const set = audioDlSet(); set.add(s); saveAudioDl(set);
+    if (t) t.textContent = tr("✅ حُفظت تلاوة السورة، وتعمل الآن دون إنترنت.");
+  } else if (t) t.textContent = tr("تعذّر حفظ بعض الآيات. تأكد من الاتصال ثم أعد المحاولة.");
+  try { renderAudioDlInfo(); } catch (e) {}
+}
+async function deleteSurahAudio(s){
+  try {
+    const c = await caches.open(AUDIO_CACHE);
+    const n = (recite.counts && recite.counts[s]) || SURAH_AYAT[s - 1];
+    for (let a = 1; a <= n; a++) { const k = ayahUrl(s, a); await c.delete(k); if (offlineAudio.has(k)) { URL.revokeObjectURL(offlineAudio.get(k)); offlineAudio.delete(k); } }
+  } catch (e) {}
+  const set = audioDlSet(); set.delete(s); saveAudioDl(set);
+  openAudioDlSheet();
+  try { renderAudioDlInfo(); } catch (e) {}
+}
+function openAudioDlSheet(){
+  const set = [...audioDlSet()];
+  openSheet("🎧 التلاوات المحفوظة", set.length
+    ? `<p class="tf-range">${tr("تعمل هذه السور دون إنترنت. لتحميل سورة: اضغط على أي آية فيها في المصحف، ثم «تحميل تلاوة السورة».")}</p><div class="opt-grid one">` + set.map(n => `<div class="ad-row"><b>سورة ${quranSurahs[n - 1].n}</b><button type="button" onclick="deleteSurahAudio(${n})">🗑️ ${tr("حذف")}</button></div>`).join("") + "</div>"
+    : `<p class="tf-range">${tr("لا توجد تلاوات محفوظة. لتحميل سورة: اضغط على أي آية فيها في المصحف، ثم «تحميل تلاوة السورة».")}</p>`);
+}
+function renderAudioDlInfo(){
+  const el = document.getElementById("audioDlInfo"); if (!el) return;
+  const n = audioDlSet().size;
+  el.textContent = n ? "محفوظ على جهازك تلاوة " + toArabicDigits(n) + " سورة." : "لا توجد تلاوات محفوظة بعد.";
+}
 
 /* =========================================================
    👆 الضغط على آية: الاستماع منها، تحديد آيات للاستماع والتكرار، التفسير، النسخ
@@ -3116,6 +3275,7 @@ function openAyahMenu(s, a){
     <button class="opt" onclick="ayahMenuPick(${s},${a})">🔁 تحديد آيات للاستماع والتكرار</button>
     <button class="opt" onclick="ayahSel.menu=false;closeSheet();openTafsir(${s},${a})">📘 التفسير</button>
     <button class="opt" onclick="ayahMenuCopy(${s},${a})">📋 نسخ الآية</button>
+    ${audioDlSet().has(s) ? `<button class="opt" onclick="openAudioDlSheet()">✅ تلاوة السورة محفوظة دون إنترنت</button>` : `<button class="opt" onclick="downloadSurahAudio(${s})">⬇️ تحميل تلاوة سورة ${name} للاستماع دون إنترنت</button>`}
   </div>`);
   ayahSel.menu = true;
 }
@@ -3169,7 +3329,7 @@ function mushafBg(){ try { return localStorage.getItem("mushafBg") || "auto"; } 
 let txtLayout = null, txtLayoutP = null;
 function loadTxtLayout(){
   if (txtLayout) return Promise.resolve(txtLayout);
-  if (!txtLayoutP) txtLayoutP = fetch(TXT_DIR + "layout.json").then(r => { if (!r.ok) throw new Error("layout"); return r.json(); })
+  if (!txtLayoutP) txtLayoutP = fetch(TXT_DIR + "layout-v2.json").then(r => { if (!r.ok) throw new Error("layout"); return r.json(); })
     .then(j => (txtLayout = j)).catch(e => { txtLayoutP = null; throw e; });
   return txtLayoutP;
 }
@@ -3193,11 +3353,15 @@ function renderTxtPage(p){
     if (ln[0] === "S") { h += `<div class="tl tl-sn"><span class="tl-hd">header</span><span class="tl-nm">surah${pad3(ln[1])} surah-icon</span></div>`; continue; }
     if (ln[0] === "B") { h += `<div class="tl tl-b">\ufdfd</div>`; continue; }
     const ws = ln[1].split(" "); let k = 0, inner = [];
-    for (const [s, a, n] of ln[2]) { inner.push(`<span class="ay" data-s="${s}" data-a="${a}">${ws.slice(k, k + n).join(" ")}</span>`); k += n; }
+    for (const [s, a, n, e] of ln[2]) {
+      const part = ws.slice(k, k + n).map((w, i) => `<span class="w${e && i === n - 1 ? " m" : ""}">${w}</span>`).join(" ");
+      inner.push(`<span class="ay" data-s="${s}" data-a="${a}">${part}</span>`); k += n;
+    }
     h += `<div class="tl${ln[0] ? " tl-c" : ""}">${inner.join(" ")}</div>`;
   }
   box.innerHTML = h;
   box.dataset.p = p;
+  box.classList.toggle("hifz", hifz.on);
   box.style.fontFamily = "qpcp" + p;
   box.classList.toggle("tl-open", p <= 2);
 }
@@ -3273,6 +3437,7 @@ function applyMushafModeUI(){
 }
 function setMushafMode(v){
   try { localStorage.setItem("mushafMode", v === "text" ? "text" : "img"); } catch (e) {}
+  if (v !== "text") try { toggleHifz(false); } catch (e) {}
   applyMushafModeUI();
   try { updateMushafOfflineInfo(); } catch (e) {}
   const r = document.getElementById("mushafReader");
@@ -3383,6 +3548,8 @@ function toggleMushafZoom(){
       const hit = ayahAtPoint(e.clientX, e.clientY);
       if (hit) { playAyah(hit[0], hit[1], true); return; }
     }
+    if (hifz.on && mushafMode() === "text" && !r.classList.contains("zoomed")) { if (hifzTap(e.clientX, e.clientY)) return; }
+    if (Date.now() - swipeAt < 400) return;
     // ضغطة واحدة على آية: قائمة الآية (ننتظر قليلًا حتى لا تتعارض مع اللمسة المزدوجة للتكبير)
     const x = e.clientX, y = e.clientY;
     clearTimeout(tapTimer);
@@ -3452,7 +3619,7 @@ async function downloadMushaf(){
   // الصفحات ثم ملفات التفسير ونص القرآن ومواضع الآيات
   const urls = [];
   const txtDl = mushafMode() === "text";
-  if (txtDl) { urls.push(TXT_DIR + "layout.json", TXT_DIR + "qc.woff2", TXT_DIR + "sn.woff2"); for (let p = 1; p <= MUSHAF_PAGES; p++) urls.push(TXT_DIR + "p" + p + ".woff2"); }
+  if (txtDl) { urls.push(TXT_DIR + "layout-v2.json", TXT_DIR + "qc.woff2", TXT_DIR + "sn.woff2"); for (let p = 1; p <= MUSHAF_PAGES; p++) urls.push(TXT_DIR + "p" + p + ".woff2"); }
   else for (let p = 1; p <= MUSHAF_PAGES; p++) urls.push(mushafSrc(p));
   const MB = txtDl ? 56 : 126;
   for (let s = 1; s <= 114; s++) urls.push("tafsir/" + pad3(s) + ".js");
@@ -3896,9 +4063,20 @@ function startAudio(url){
   ensureReciteAudio();
   recite.silent = false; recite.audio.muted = false;
   recite.baseUrl = url; recite.srcStep = 0; recite.curTry = url;
-  recite.audio.src = url;
   recite.playing = true;
   updateReciteUI();
+  // التلاوة المحفوظة على الجهاز أولًا (تعمل دون إنترنت)
+  const k = audioKey(url), m = /(\d{3})\d{3}\.mp3$/.exec(url || ""), sv = m ? +m[1] : 0;
+  const cached = k && offlineAudio.get(k);
+  if (cached || (sv && (audioDlSet().has(sv) || k === ayahUrl(1, 1)))) {
+    if (cached) { recite.curTry = cached; recite.audio.src = cached; playCurrent(); return; }
+    offlineAudioUrl(url).then(u => {
+      if (recite.baseUrl !== url) return;
+      recite.curTry = u || url; recite.audio.src = u || url; playCurrent();
+    });
+    return;
+  }
+  recite.audio.src = url;
   playCurrent();
 }
 /* تشغيل المصدر الحالي، وإن لم يبدأ خلال 8 ثوانٍ (مصدر بطيء أو محجوب) يُجرّب المصدر الاحتياطي */

@@ -1,5 +1,5 @@
 // ✅ غيّر رقم الإصدار عند كل تحديث لـ index.html ليصل التحديث للمستخدمين
-const CACHE_NAME = 'quran-app-cache-v192';
+const CACHE_NAME = 'quran-app-cache-v193';
 // 📖 صفحات المصحف في ذاكرة مستقلة لا تُحذف عند تحديث التطبيق
 const MUSHAF_CACHE = 'quran-app-mushaf-v1';
 // 📗 صحيح البخاري: كل كتاب يُحفظ عند أول فتح (غيّر الرقم إذا تغيّرت ملفاته)
@@ -107,7 +107,7 @@ self.addEventListener('fetch', event => {
   }
 
   // 📖 صفحات المصحف لا تتغير: من الذاكرة أولًا، وتُحفظ عند أول فتح
-  if (/\/mushaf\/\d{3}\.webp$/.test(url.pathname) || /\/mushaf-txt\/(p\d+\.woff2|qc\.woff2|sn\.woff2|layout\.json)$/.test(url.pathname) || /\/tafsir\/\d{3}\.js$/.test(url.pathname) || /\/js\/(quran-text|mushaf-ayat|quran-en)\.js$/.test(url.pathname)) {
+  if (/\/mushaf\/\d{3}\.webp$/.test(url.pathname) || /\/mushaf-txt\/(p\d+\.woff2|qc\.woff2|sn\.woff2|layout(-v2)?\.json)$/.test(url.pathname) || /\/tafsir\/\d{3}\.js$/.test(url.pathname) || /\/js\/(quran-text|mushaf-ayat|quran-en)\.js$/.test(url.pathname)) {
     event.respondWith(
       caches.open(MUSHAF_CACHE).then(cache =>
         cache.match(req, { ignoreSearch: true }).then(cached => cached || fetch(req).then(res => {

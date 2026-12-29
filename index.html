@@ -811,6 +811,11 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   </div>
   <small class="backup-note">يُفضّل التحميل عبر الواي فاي. يكفي مرة واحدة، ولا يشمل التلاوة الصوتية.</small>
 </div>
+<div class="settings offline-row">
+  <label>🎧 التلاوات المحفوظة للاستماع دون إنترنت</label>
+  <p id="audioDlInfo" class="backup-note">لا توجد تلاوات محفوظة بعد.</p>
+  <button type="button" class="share-app-btn" onclick="openAudioDlSheet()">عرض التلاوات المحفوظة</button>
+</div>
 <div class="settings install-row">
   <label>📲 تثبيت التطبيق</label>
   <button type="button" id="installRowBtn" class="share-app-btn" onclick="installApp()">تثبيت على الجهاز</button>
@@ -942,13 +947,14 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <button type="button" class="lr-x" onclick="dismissListenResume()" aria-label="إخفاء">✕</button>
   </div>
   <div class="mr-bottom">
-    <button onclick="mushafStep(-1)" aria-label="الصفحة السابقة">▶ السابقة</button>
+    <button onclick="mushafStep(-1)" aria-label="الصفحة السابقة">▶ <span class="mb-t">السابقة</span></button>
     <div class="mr-slider">
       <input type="range" id="mrRange" min="1" max="604" value="1" aria-label="الصفحة" oninput="mushafRangePreview(this.value)" onchange="showMushafPage(+this.value)">
       <small id="mrPageNo"></small>
     </div>
+    <button id="mrHifzBtn" class="mr-bg-btn" onclick="toggleHifz()" aria-label="وضع الحفظ"><span data-ic="eye-off"></span></button>
     <button id="mrBgBtn" class="mr-bg-btn" onclick="cycleMushafBg()" aria-label="خلفية الصفحة"><span data-ic="contrast"></span></button>
-    <button onclick="mushafStep(1)" aria-label="الصفحة التالية">التالية ◀</button>
+    <button onclick="mushafStep(1)" aria-label="الصفحة التالية"><span class="mb-t">التالية</span> ◀</button>
   </div>
 </div>
 <!-- نافذة سفلية عامة (التفسير، المؤقت، التكرار، الختمة) -->
