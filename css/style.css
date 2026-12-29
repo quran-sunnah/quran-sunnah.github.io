@@ -2428,6 +2428,8 @@ body.night #tasbeehUI .counter-buttons button.active{ background:#0f766e; color:
 #hisnGrid .ht-t[lang="en"]{ text-align:left; }
 html.lang-en #hisnGrid{ grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
 html.lang-en #hisnGrid .hisn-tile .ht-t{ -webkit-line-clamp:4; }
+html.lang-en #bkGrid .bk-tile .ht-t{ -webkit-line-clamp:6; font-size:12.5px; line-height:1.4; }
+#bkGrid .bk-tile .ht-t{ -webkit-line-clamp:4; }
 
 /* 🌐 الترجمة الإنجليزية تحت النص العربي (الواجهة الإنجليزية فقط) */
 .en-trans{ direction:ltr; text-align:left; margin-top:10px; padding-top:9px; border-top:1px dashed rgba(15,118,110,.25); font-size:14.5px; line-height:1.65; font-weight:400; }
