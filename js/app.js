@@ -2745,7 +2745,7 @@ function mushafSrc(p){ return "mushaf/" + String(p).padStart(3, "0") + ".webp"; 
 function clampPage(p){ p = parseInt(p, 10); return isNaN(p) ? 1 : Math.min(MUSHAF_PAGES, Math.max(1, p)); }
 function getMushafLast(){ return clampPage(localStorage.getItem("mushafLastPage") || 1); }
 const MARK_COLORS = ["#16a34a", "#2563eb", "#d97706", "#db2777", "#7c3aed"];
-const MARK_NAMES = ["ورد اليوم", "الحفظ", "المراجعة"];
+const MARK_NAMES = ["القراءة", "الحفظ", "التدبّر", "المراجعة"];
 /* 🔖 علامات متعددة: [{p, name, t}] — الأحدث أولًا، مع ترحيل العلامة القديمة */
 function getMushafMarks(){
   let list = lsJSON("mushafMarks", null, v => isArr(v) && v.every(x => isObj(x) && x.p));
