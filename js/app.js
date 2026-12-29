@@ -3406,20 +3406,23 @@ async function downloadSurahAudio(s){
     const t = document.getElementById("adCount"); if (t) t.textContent = toArabicDigits(saved) + " / " + toArabicDigits(list.length) + " " + tr("آية");
   };
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  const why = { block: 0, busy: 0, slow: 0, http: 0 };   // أسباب التعذّر، لرسالة دقيقة في النهاية
   async function grab(u){
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const to = setTimeout(() => ctl && ctl.abort(), 25000);
+    let timedOut = false;
+    const to = setTimeout(() => { timedOut = true; ctl && ctl.abort(); }, 25000);
     try {
       const r = await fetch(u, { mode: "cors", signal: ctl ? ctl.signal : undefined });
-      if (!r.ok) return null;
+      if (!r.ok) { if (r.status === 429 || r.status === 503) why.busy++; else why.http++; return null; }
       const b = await r.blob();
       return b.size >= 1000 ? b : null;
-    } catch (e) { return null; } finally { clearTimeout(to); }
+    } catch (e) { if (timedOut) why.slow++; else why.block++; return null; } finally { clearTimeout(to); }
   }
   async function one([ss, aa, g]){
     const key = ayahUrl(ss, aa);
     if (await c.match(key)) return true;
-    const srcs = [key, altAyahUrl(key, 1), "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3"];
+    // للحفظ: المصدر الذي يسمح بحفظ ملفاته من المتصفح أولًا، ثم البقية
+    const srcs = ["https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3", altAyahUrl(key, 1), key];
     for (let round = 0; round < 2; round++) {   // محاولتان لكل مصدر، مع مهلة قصيرة بينهما
       for (const u of srcs) {
         const b = await grab(u);
@@ -3432,7 +3435,7 @@ async function downloadSurahAudio(s){
   let next = 0; const missing = [];
   async function worker(){ while (next < list.length) { const it = list[next++]; if (await one(it)) saved++; else missing.push(it); tick(); } }
   tick();
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
   audioDownloading = 0;
   const t = document.getElementById("adTxt"), act = document.getElementById("adAct");
   const full = audioDlSet(), part = audioPartSet();
@@ -3441,7 +3444,8 @@ async function downloadSurahAudio(s){
     if (t) t.textContent = tr("✅ حُفظت تلاوة السورة، وتعمل الآن دون إنترنت.");
   } else {
     if (saved) { part.add(s); saveAudioPart(part); }   // ما حُفظ يعمل دون إنترنت، والباقي من الإنترنت
-    if (t) t.textContent = tr("حُفظت بعض الآيات، وتعذّر حفظ الباقي. تأكد من الاتصال ثم اضغط «إكمال التحميل»؛ يُحمَّل الناقص فقط.");
+    const reason = why.busy ? "خادم التلاوة طلب التمهّل؛ انتظر دقيقة ثم أكمل التحميل." : why.slow ? "الاتصال بطيء؛ أكمل التحميل لاحقًا." : why.block ? "خوادم التلاوة لم تسمح بحفظ بعض الملفات في هذا المتصفح." : "تعذّر الوصول إلى خوادم التلاوة.";
+    if (t) t.textContent = tr("حُفظت") + " " + toArabicDigits(saved) + " " + tr("من") + " " + toArabicDigits(list.length) + ". " + tr(reason);
     if (act) { const b = document.createElement("button"); b.type = "button"; b.className = "primary"; b.textContent = tr("إكمال التحميل"); b.onclick = () => downloadSurahAudio(s); act.appendChild(b); }
   }
   try { renderAudioDlInfo(); } catch (e) {}
