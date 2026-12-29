@@ -1811,7 +1811,7 @@ function renderItemList(container, items, opts = {}){
 let favTab = "all";
 function favHadithLabel(text){
   const nz = x => normalizeAr(x).replace(/\s+/g, " ").trim().slice(0, 80); const n = nz(text);
-  const pages = [["fadail", "فضائل الأعمال"], ["adab", "الأخلاق والآداب"], ["tarhib", "المنهيات"]];
+  const pages = [["fadail", "العقيدة والعبادات"], ["adab", "الأخلاق والآداب والمعاملات"], ["tarhib", "المنهيات"]];
   for (const [k, name] of pages) {
     const D = HPAGES[k].data();
     for (const c of D) for (const it of c.items) if (nz(it.text) === n) return ["حديث", name, k === "tarhib" ? "" : c.title].filter(Boolean).join(" · ");
@@ -1881,7 +1881,7 @@ function buildSearchIndex(){
     list.forEach(z => add(z.text, `التكرار: ${z.repeat}`, type));
   });
   // الأحاديث من البيانات مباشرة (حتى لو لم تُفتح صفحاتها بعد)
-  [["fadail", "فضائل الأعمال"], ["adab", "الأخلاق والآداب"], ["tarhib", "المنهيات"]].forEach(([k, name]) => {
+  [["fadail", "العقيدة والعبادات"], ["adab", "الأخلاق والآداب والمعاملات"], ["tarhib", "المنهيات"]].forEach(([k, name]) => {
     HPAGES[k].data().forEach(c => c.items.forEach(it => add(it.text, it.ref, ["حديث", name, k === "tarhib" ? "" : c.title].filter(Boolean).join(" · "))));
   });
   asmaAllah.forEach(a => add(`${a.name}\n${a.description}`, "شرح السعدي", "أسماء الله الحسنى"));
@@ -2078,7 +2078,7 @@ function handleRoute() {
   if (route === "fadail-salahWarn") { location.replace("#tarhib"); return; }
   // 🔗 رابط مباشر لحديث: #h-<الصفحة>-<القسم>-<الرقم>
   if (/^h-(fadail|adab|tarhib)-[\w]+-\d+$/.test(route)) {
-    const [, pg, cat, n] = route.split("-");
+    const [pg, cat, n] = ridMove(route.slice(2).split("-").join(":")).split(":");
     openView(pg);
     setTimeout(() => openHadithLink(pg, cat, +n), 350);
     return;
@@ -2488,8 +2488,8 @@ function getNextPrayer(prayers) {
 /* =========================================================
    🌟 بناء صفحات فضائل الأعمال والأذكار من البيانات
    ========================================================= */
-const FADAIL_ORDER = ["iman", "quran", "suwar", "salah", "jumuah", "siyam", "sadaqa", "hajj", "duaa", "dhikr"];
-const ADAB_ORDER = ["mahasin", "muamalat", "yawmi"];
+const FADAIL_ORDER = ["iman", "quran", "tahara", "salah", "jumuah", "siyam", "sadaqa", "hajj", "dhikr"];
+const ADAB_ORDER = ["mahasin", "yawmi", "muamalat"];
 const TARHIB_ORDER = ["all"];
 /* صفحات الأحاديث: فضائل الأعمال، والأخلاق والآداب (نفس طريقة العرض والبحث) */
 const HPAGES = {
@@ -2498,7 +2498,10 @@ const HPAGES = {
   tarhib: { data: () => (typeof tarhib !== "undefined" ? tarhib : []), order: TARHIB_ORDER, pre: "tarhib", sec: "tsec-", flat: true }
 };
 /* أسماء الأقسام القديمة تُحوَّل إلى القسم الذي دُمجت فيه */
-const FADAIL_ALIAS = { rawatib:"salah", witr:"salah", tatawwu:"siyam", azkarSalah:"dhikr", azkarSabah:"dhikr", azkarNawm:"dhikr" };
+const FADAIL_ALIAS = { rawatib:"salah", witr:"salah", tatawwu:"siyam", azkarSalah:"dhikr", azkarSabah:"dhikr", azkarNawm:"dhikr", suwar:"quran", duaa:"dhikr" };
+/* v208: أحاديث انتقلت إلى قسم آخر أو تغيّر ترتيبها (لتبقى الروابط القديمة ومكان القراءة صحيحة) */
+const RID_MOVES = {"fadail:suwar:0":"fadail:quran:23","fadail:suwar:1":"fadail:quran:24","fadail:suwar:2":"fadail:quran:25","fadail:suwar:3":"fadail:quran:26","fadail:suwar:4":"fadail:quran:27","fadail:suwar:5":"fadail:quran:28","fadail:suwar:6":"fadail:quran:29","fadail:suwar:7":"fadail:quran:30","fadail:suwar:8":"fadail:quran:31","fadail:suwar:9":"fadail:quran:32","fadail:suwar:10":"fadail:quran:33","fadail:suwar:11":"fadail:quran:34","fadail:salah:2":"fadail:tahara:0","fadail:salah:4":"fadail:tahara:1","fadail:salah:86":"fadail:tahara:7","fadail:salah:7":"fadail:tahara:8","fadail:salah:3":"fadail:tahara:10","fadail:salah:26":"fadail:tahara:11","fadail:salah:6":"fadail:tahara:12","fadail:salah:25":"fadail:tahara:13","fadail:salah:5":"fadail:salah:2","fadail:salah:8":"fadail:salah:3","fadail:salah:9":"fadail:salah:4","fadail:salah:10":"fadail:salah:5","fadail:salah:11":"fadail:salah:6","fadail:salah:12":"fadail:salah:7","fadail:salah:13":"fadail:salah:8","fadail:salah:14":"fadail:salah:9","fadail:salah:15":"fadail:salah:10","fadail:salah:16":"fadail:salah:11","fadail:salah:17":"fadail:salah:12","fadail:salah:18":"fadail:salah:13","fadail:salah:19":"fadail:salah:14","fadail:salah:20":"fadail:salah:15","fadail:salah:21":"fadail:salah:16","fadail:salah:22":"fadail:salah:17","fadail:salah:23":"fadail:salah:18","fadail:salah:24":"fadail:salah:19","fadail:salah:27":"fadail:salah:20","fadail:salah:28":"fadail:salah:21","fadail:salah:29":"fadail:salah:22","fadail:salah:30":"fadail:salah:23","fadail:salah:31":"fadail:salah:24","fadail:salah:32":"fadail:salah:25","fadail:salah:33":"fadail:salah:26","fadail:salah:34":"fadail:salah:27","fadail:salah:35":"fadail:salah:28","fadail:salah:36":"fadail:salah:29","fadail:salah:37":"fadail:salah:30","fadail:salah:38":"fadail:salah:31","fadail:salah:39":"fadail:salah:32","fadail:salah:40":"fadail:salah:33","fadail:salah:41":"fadail:salah:34","fadail:salah:42":"fadail:salah:35","fadail:salah:43":"fadail:salah:36","fadail:salah:44":"fadail:salah:37","fadail:salah:45":"fadail:salah:38","fadail:salah:46":"fadail:salah:39","fadail:salah:47":"fadail:salah:40","fadail:salah:48":"fadail:salah:41","fadail:salah:49":"fadail:salah:42","fadail:salah:50":"fadail:salah:43","fadail:salah:51":"fadail:salah:44","fadail:salah:52":"fadail:salah:45","fadail:salah:53":"fadail:salah:46","fadail:salah:54":"fadail:salah:47","fadail:salah:55":"fadail:salah:48","fadail:salah:56":"fadail:salah:49","fadail:salah:57":"fadail:salah:50","fadail:salah:58":"fadail:salah:51","fadail:salah:59":"fadail:salah:52","fadail:salah:60":"fadail:salah:53","fadail:salah:61":"fadail:salah:54","fadail:salah:62":"fadail:salah:55","fadail:salah:63":"fadail:salah:56","fadail:salah:64":"fadail:salah:57","fadail:salah:65":"fadail:salah:58","fadail:salah:66":"fadail:salah:59","fadail:salah:67":"fadail:salah:60","fadail:salah:68":"fadail:salah:61","fadail:salah:69":"fadail:salah:62","fadail:salah:70":"fadail:salah:63","fadail:salah:71":"fadail:salah:64","fadail:salah:72":"fadail:salah:65","fadail:salah:73":"fadail:salah:66","fadail:salah:74":"fadail:salah:67","fadail:salah:75":"fadail:salah:68","fadail:salah:76":"fadail:salah:69","fadail:salah:77":"fadail:salah:70","fadail:salah:78":"fadail:salah:71","fadail:salah:79":"fadail:salah:72","fadail:salah:80":"fadail:salah:73","fadail:salah:81":"fadail:salah:74","fadail:salah:82":"fadail:salah:75","fadail:salah:83":"fadail:salah:76","fadail:salah:84":"fadail:salah:77","fadail:salah:85":"fadail:salah:78","fadail:salah:87":"fadail:salah:79","fadail:salah:88":"fadail:salah:80","fadail:salah:89":"fadail:salah:81","fadail:salah:90":"fadail:salah:82","fadail:salah:91":"fadail:salah:83","fadail:duaa:0":"fadail:dhikr:58","fadail:duaa:1":"fadail:dhikr:59","fadail:duaa:2":"fadail:dhikr:60","fadail:duaa:3":"fadail:dhikr:61","fadail:duaa:4":"fadail:dhikr:62","fadail:duaa:5":"fadail:dhikr:63","fadail:duaa:6":"fadail:dhikr:64","fadail:duaa:7":"fadail:dhikr:65","fadail:duaa:8":"fadail:dhikr:66","fadail:duaa:9":"fadail:dhikr:67","fadail:duaa:10":"fadail:dhikr:68","fadail:duaa:11":"fadail:dhikr:69","fadail:duaa:12":"fadail:dhikr:70","fadail:duaa:13":"fadail:dhikr:71","fadail:duaa:14":"fadail:dhikr:72","fadail:duaa:15":"fadail:dhikr:73","fadail:duaa:16":"fadail:dhikr:74","fadail:duaa:17":"fadail:dhikr:75","fadail:duaa:18":"fadail:dhikr:76","fadail:duaa:19":"fadail:dhikr:77","fadail:duaa:20":"fadail:dhikr:78","fadail:duaa:21":"fadail:dhikr:79","fadail:duaa:22":"fadail:dhikr:80","fadail:duaa:23":"fadail:dhikr:81","fadail:duaa:24":"fadail:dhikr:82","fadail:duaa:25":"fadail:dhikr:83","fadail:duaa:26":"fadail:dhikr:84","fadail:duaa:27":"fadail:dhikr:85","fadail:duaa:28":"fadail:dhikr:86","fadail:duaa:29":"fadail:dhikr:87","fadail:duaa:30":"fadail:dhikr:88","fadail:duaa:31":"fadail:dhikr:89","fadail:duaa:32":"fadail:dhikr:90","fadail:duaa:33":"fadail:dhikr:91","fadail:duaa:34":"fadail:dhikr:92","fadail:duaa:35":"fadail:dhikr:93","fadail:duaa:36":"fadail:dhikr:94","fadail:duaa:37":"fadail:dhikr:95","fadail:duaa:38":"fadail:dhikr:96","fadail:duaa:39":"fadail:dhikr:97","fadail:duaa:40":"fadail:dhikr:98","fadail:duaa:41":"fadail:dhikr:99","fadail:duaa:42":"fadail:dhikr:100","fadail:duaa:43":"fadail:dhikr:101","fadail:duaa:44":"fadail:dhikr:102","fadail:duaa:45":"fadail:dhikr:103","fadail:duaa:46":"fadail:dhikr:104","fadail:duaa:47":"fadail:dhikr:105","fadail:duaa:48":"fadail:dhikr:106","fadail:duaa:49":"fadail:dhikr:107","fadail:duaa:50":"fadail:dhikr:108","fadail:duaa:51":"fadail:dhikr:109","fadail:duaa:52":"fadail:dhikr:110","fadail:duaa:53":"fadail:dhikr:111","fadail:duaa:54":"fadail:dhikr:112","fadail:duaa:55":"fadail:dhikr:113"};
+const ridMove = rid => RID_MOVES[rid] || rid;
 function fadailCountLabel(n){
   return n === 1 ? "حديث واحد" : n === 2 ? "حديثان" : (n <= 10 ? n + " أحاديث" : n + " حديثًا");
 }
@@ -2695,7 +2698,7 @@ document.querySelectorAll(".hadith-card").forEach(card => {
     source: srcEl ? srcEl.textContent.trim() : ""
   })));
   const secEl = card.closest(".fadail-section");
-  const pageName = { "fsec-": "فضائل الأعمال", "asec-": "الأخلاق والآداب", "tsec-": "المنهيات" }[(secEl && secEl.id || "").slice(0, 5)] || "";
+  const pageName = { "fsec-": "العقيدة والعبادات", "asec-": "الأخلاق والآداب والمعاملات", "tsec-": "المنهيات" }[(secEl && secEl.id || "").slice(0, 5)] || "";
   const secTitle = secEl && secEl.querySelector(".fs-title") && secEl.id.slice(0, 5) !== "tsec-" ? secEl.querySelector(".fs-title").textContent : "";
   tools.appendChild(makeStar({
     text: textEl.textContent.replace(/\s+/g, " ").trim(),
@@ -4402,7 +4405,7 @@ function openSheet(title, html){
 function openMoreSheet(){
   const items = [
     ["prayersTime", "clock", "مواقيت الصلاة"],
-    ["hadith", "hadith", "أحاديث مختارة"],
+    ["hadith", "hadith", "أحاديث من الصحيحين"],
     ["dua", "dua", "الدعاء"],
     ["library", "library", "المكتبة"],
     ["favorites", "star", "المفضلة"],
@@ -5846,7 +5849,7 @@ function showResume(v){
   setTimeout(() => { if (activeResumeView() === v) resumeArmed = v; }, 900);
   const pos = getResume(v);
   if (!pos || !pos.rid) return;
-  const target = page.querySelector('[data-rid="' + pos.rid + '"]');
+  const target = page.querySelector('[data-rid="' + ridMove(pos.rid) + '"]');
   if (!target) return;
   const bar = document.createElement("div");
   bar.className = "resume-bar";
@@ -6002,7 +6005,7 @@ function dailyHadithIndex(n){
   const day = hadithDayNumber();
   return ((day * 37) % n + n) % n; // خطوة ثابتة تنقّل بين الأقسام
 }
-/* أحاديث تبقى في الأحاديث المختارة ولا تظهر في «حديث نبوي» بالصفحة الرئيسية */
+/* أحاديث تبقى في «أحاديث من الصحيحين» ولا تظهر في «حديث نبوي» بالصفحة الرئيسية */
 const DAILY_SKIP = ["مسلم (1742)", "مسلم (3005)", "مسلم (2203)", "البخاري (3616)", "مسلم (2444)", "البخاري (4449)", "مسلم (963)", "البخاري (1284)", "مسلم (975)", "مسلم (899)", "مسلم (2055)", "البخاري (2049)", "مسلم (2718)", "البخاري (6361)", "مسلم (1967)", "البخاري (846)", "البخاري (2993)", "البخاري (1797)", "مسلم (1150)", "مسلم (920)", "مسلم (1434)", "البخاري (142)", "البخاري (5891)", "مسلم (2263)", "البخاري (6258)", "مسلم (3000)", "البخاري (141)", "البخاري (5671)", "مسلم (918)", "البخاري (3303)", "مسلم (1006)", "البخاري (1283)", "البخاري (6030)", "البخاري (3493)", "البخاري (5688)", "مسلم (1648)", "البخاري (7072)", "البخاري (6767)", "البخاري (6810)", "البخاري (1237)"];
 const dailySkipped = ref => DAILY_SKIP.some(r => String(ref || "").includes(r));
 function renderDailyHadith(){
@@ -6013,7 +6016,7 @@ function renderDailyHadith(){
   // الأيام العادية: بدون أحاديث المواسم (الجمعة، رمضان، الاعتكاف، شوال، عرفة، عاشوراء، المحرم، العشر، التشريق)
   const SEASONAL = { siyam: ["(760)", "(1164)", "(1162)", "(1163)", "(1950)", "(2026)", "(759)", "(1901)", "(2017)", "(1079)", "(1174)"], hajj: ["(1348)", "(969)", "(1141)"] };
   // حديث اليوم للفضائل والأجر والتوحيد والصلاة والآداب والمنهيات؛ الصيام والحج والجمعة في أيامها، وأدعية المواقف تبقى في صفحاتها
-  const DAILY_CATS = ["iman", "quran", "suwar", "salah", "sadaqa", "duaa", "dhikr", "mahasin", "muamalat", "yawmi", "all"];
+  const DAILY_CATS = ["iman", "quran", "tahara", "salah", "sadaqa", "dhikr", "mahasin", "muamalat", "yawmi", "all"];
 
   const normal = items.filter(x => DAILY_CATS.includes(x.cid) && !(SEASONAL[x.cid] || []).some(r => x.ref.includes(r)) && !dailySkipped(x.ref));
   const nk = normalDayNumber(hadithDayNumber()), nn = normal.length;
@@ -6149,6 +6152,7 @@ function hijriLabel(d){
    ========================================================= */
 function remItem(cat, ref){
   if (typeof fadail === "undefined") return null;
+  cat = FADAIL_ALIAS[cat] || cat;
   const sec = fadail.find(c => c.id === cat);
   const it = sec && sec.items.find(x => x.ref.includes(ref));
   return it ? { cat: sec.title, cid: cat, ...it } : null;
@@ -6960,7 +6964,7 @@ async function installApp(){
 const ONBOARD = [
   { ic: "quran",   t: "المصحف الشريف", d: "صفحات مصحف المدينة، مع تلاوة الشيخ الحصري وتفسير السعدي." },
   { ic: "azkar",   t: "الأذكار والسبحة", d: "أذكار الصباح والمساء والصلاة والنوم بعدّاد، وسبحة إلكترونية." },
-  { ic: "hadith",  t: "الأحاديث النبوية", d: "أحاديث مختارة من صحيحي البخاري ومسلم، وصحيح البخاري كاملًا، مع رقم كل حديث." },
+  { ic: "hadith",  t: "الأحاديث النبوية", d: "أحاديث من صحيحي البخاري ومسلم، وصحيح البخاري كاملًا، مع رقم كل حديث." },
   { ic: "download", t: "يعمل بلا إنترنت", d: "بعد أول فتح يعمل التطبيق دون اتصال، عدا التلاوة الصوتية." }
 ];
 function showOnboarding(force){
@@ -7481,7 +7485,7 @@ const SURAH_FADL_REFS = {
 };
 function surahFadlItems(n){
   const refs = SURAH_FADL_REFS[n];
-  const sec = typeof fadail !== "undefined" ? fadail.find(c => c.id === "suwar") : null;
+  const sec = typeof fadail !== "undefined" ? fadail.find(c => c.id === "quran") : null;
   if (!refs || !sec) return [];
   return sec.items.map((it, i) => ({ it, i })).filter(x => refs.some(r => x.it.ref.includes(r)));
 }
@@ -7647,6 +7651,7 @@ function dailyStep(n){
    🌙 بطاقات المواسم: رمضان وعشر ذي الحجة (روابط لأحاديث الصحيحين في التطبيق)
    ========================================================= */
 function hadithRoute(cat, ref){
+  cat = FADAIL_ALIAS[cat] || cat;
   const sec = typeof fadail !== "undefined" ? fadail.find(c => c.id === cat) : null;
   const i = sec ? sec.items.findIndex(x => x.ref.includes(ref)) : -1;
   return i >= 0 ? "h-fadail-" + cat + "-" + i : "fadail-" + cat;

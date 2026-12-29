@@ -422,8 +422,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
 
 <button class="home-tile hub-tile c-teal" onclick="navigate('hadith')">
   <span class="tile-ic" data-ic="hadith"></span>
-  <span>أحاديث مختارة</span>
-  <small class="tile-src">من صحيحي البخاري ومسلم</small>
+  <span>أحاديث من الصحيحين</span>
+  <small class="tile-src">البخاري ومسلم</small>
 </button>
 
 <button class="home-tile hub-tile c-blue" onclick="navigate('hisn')">
@@ -468,25 +468,25 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <button class="back-btn" onclick="backLibrary()">⬅ المكتبة</button>
   </div>
   <div style="grid-column:1/-1;text-align:center;font-weight:bold;font-size:16px;opacity:.75;">
-    أحاديث مختارة من صحيحي البخاري ومسلم
+    أحاديث من صحيحي البخاري ومسلم
   </div>
 <button class="home-tile hub-tile hub-text c-teal" onclick="navigate('fadail')">
-  <span class="hub-name">فضائل الأعمال والأذكار</span>
+  <span class="hub-name">العقيدة والعبادات</span>
 </button>
 <button class="home-tile hub-tile hub-text c-blue" onclick="navigate('adab')">
-  <span class="hub-name">الأخلاق والآداب</span>
+  <span class="hub-name">الأخلاق والآداب والمعاملات</span>
 </button>
 <button class="home-tile hub-tile hub-text c-amber" onclick="navigate('tarhib')">
   <span class="hub-name">المنهيات</span>
 </button>
 </div>
 
-<!-- 🌟 فضائل الأعمال والأذكار (تُبنى صفحاتها من js/data.js) -->
+<!-- 🌟 العقيدة والعبادات (تُبنى صفحاتها من js/data.js) -->
 <div id="fadail" class="view hidden">
   <button class="back-btn" onclick="navigate('hadith')">⬅ الأحاديث</button>
-  <h2>فضائل الأعمال والأذكار</h2>
+  <h2>العقيدة والعبادات</h2>
   <p class="asma-source-note">أحاديث من صحيحي البخاري ومسلم</p>
-  <nav class="fadail-index" id="fadailIndex" aria-label="أقسام الفضائل"></nav>
+  <nav class="fadail-index" id="fadailIndex" aria-label="أقسام العقيدة والعبادات"></nav>
   <div class="fadail-tools">
     <div class="fadail-filter" id="fadailFilter">
       <button type="button" class="ff-btn active" data-f="all" onclick="setFadailFilter('all')">الكل</button>
@@ -499,12 +499,12 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <div id="fadailList"></div>
 </div>
 
-<!-- 🤝 الأخلاق والآداب (قسم مستقل، يُبنى من js/data.js) -->
+<!-- 🤝 الأخلاق والآداب والمعاملات (يُبنى من js/data.js) -->
 <div id="adab" class="view hidden">
   <button class="back-btn" onclick="navigate('hadith')">⬅ الأحاديث</button>
-  <h2>الأخلاق والآداب</h2>
+  <h2>الأخلاق والآداب والمعاملات</h2>
   <p class="asma-source-note">أحاديث من صحيحي البخاري ومسلم</p>
-  <nav class="fadail-index" id="adabIndex" aria-label="أقسام الأخلاق والآداب"></nav>
+  <nav class="fadail-index" id="adabIndex" aria-label="أقسام الأخلاق والآداب والمعاملات"></nav>
   <div class="fadail-tools">
     <div class="fadail-filter" id="adabFilter">
       <button type="button" class="ff-btn active" data-f="all" onclick="setFadailFilter('all','adab')">الكل</button>
