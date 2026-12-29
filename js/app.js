@@ -1139,6 +1139,7 @@ if (id === "asma2") {
   if (id === "settings") {
     renderCalendarToday();
     try { updateMushafOfflineInfo(); } catch (e) {}
+    try { applyMushafModeUI(); } catch (e) {}
     try { renderInstallCard(); } catch (e) {}
     try { renderBackupInfo(); } catch (e) {}
     const lm = document.getElementById("langMode"); if (lm && typeof currentLang === "function") lm.value = currentLang();
@@ -3112,7 +3113,7 @@ function openAyahMenu(s, a){
   const name = quranSurahs[s - 1].n;
   openSheet("سورة " + name + " · الآية " + a, `<div class="opt-grid one ayah-menu">
     <button class="opt" onclick="ayahMenuPlay(${s},${a})">🎧 الاستماع من هذه الآية</button>
-    <button class="opt" onclick="ayahMenuPick(${s},${a})">🎯 تحديد آيات للاستماع والتكرار</button>
+    <button class="opt" onclick="ayahMenuPick(${s},${a})">🔁 تحديد آيات للاستماع والتكرار</button>
     <button class="opt" onclick="ayahSel.menu=false;closeSheet();openTafsir(${s},${a})">📘 التفسير</button>
     <button class="opt" onclick="ayahMenuCopy(${s},${a})">📋 نسخ الآية</button>
   </div>`);

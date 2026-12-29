@@ -196,7 +196,7 @@ const I18N_EN = {
   "تحميل المصحف والتفسير (حوالي 56 ميجابايت)": "Download the Mushaf and tafsir (about 56 MB)",
   "📖 شكل المصحف": "📖 Mushaf style",
   "🎧 الاستماع من هذه الآية": "🎧 Listen from this verse",
-  "🎯 تحديد آيات للاستماع والتكرار": "🎯 Select verses to listen and repeat",
+  "🔁 تحديد آيات للاستماع والتكرار": "🔁 Select verses to listen and repeat",
   "📋 نسخ الآية": "📋 Copy verse",
   "اختر آية من السورة نفسها": "Choose a verse from the same surah",
   "اضغط على آخر آية تريدها في المقطع": "Tap the last verse you want in the passage",
