@@ -748,6 +748,23 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   </div>
 
   <div class="settings">
+    <label for="mushafModeSel">📖 شكل المصحف</label>
+    <select id="mushafModeSel" onchange="setMushafMode(this.value)">
+      <option value="img">المصحف المصوّر</option>
+      <option value="text">المصحف المكتوب (خط مجمع الملك فهد)</option>
+    </select>
+  </div>
+  <div class="settings" id="mushafBgRow">
+    <label for="mushafBgSel">🎨 خلفية المصحف المكتوب</label>
+    <select id="mushafBgSel" onchange="setMushafBg(this.value)">
+      <option value="auto">تلقائي (حسب المظهر)</option>
+      <option value="white">أبيض</option>
+      <option value="sepia">بني فاتح</option>
+      <option value="dark">داكن</option>
+    </select>
+  </div>
+
+  <div class="settings">
     <label for="completionMode">
       🔔 تنبيه الاكتمال
     </label>
@@ -831,6 +848,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
       <summary>المصادر والتراجم</summary>
       <ul>
         <li><b>المصحف:</b> صفحات مصحف المدينة النبوية، <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">مجمع الملك فهد لطباعة المصحف الشريف</a>.</li>
+        <li><b>المصحف المكتوب:</b> خط QPC V1 من مجمع الملك فهد لطباعة المصحف الشريف (QPC V1 Font by King Fahd Glorious Quran Printing Complex)، وترتيب الصفحات والأسطر وخطوط أسماء السور والإطار من مكتبة <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> (CC BY 4.0).</li>
         <li><b>التلاوة:</b> الشيخ محمود خليل الحصري، من موقع <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>. واحتياطيًا عند تعذّره: <a href="https://quranicaudio.com" target="_blank" rel="noopener">QuranicAudio</a> و<a href="https://alquran.cloud" target="_blank" rel="noopener">Islamic Network</a>.</li>
         <li><b>التفسير وشرح الأسماء الحسنى:</b> الشيخ عبد الرحمن بن ناصر السعدي، والتفسير من مكتبة <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>.</li>
         <li><b>نص الآيات في الأدعية والبحث:</b> من موقع <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
@@ -864,6 +882,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
       <summary>Sources &amp; translations</summary>
       <ul>
         <li><b>Mushaf:</b> Madinah Mushaf pages, <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">King Fahd Glorious Quran Printing Complex</a>.</li>
+        <li><b>Typeset Mushaf:</b> QPC V1 Font by King Fahd Glorious Quran Printing Complex; page and line layout, surah name and header fonts from the <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> library (CC BY 4.0).</li>
         <li><b>Recitation:</b> Sheikh Mahmoud Khalil Al-Husary, from <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>. As a backup when it is unavailable: <a href="https://quranicaudio.com" target="_blank" rel="noopener">QuranicAudio</a> and <a href="https://alquran.cloud" target="_blank" rel="noopener">Islamic Network</a>.</li>
         <li><b>Tafsir and the Names of Allah:</b> Sheikh Abdul-Rahman bin Nasir al-Sa‘di (tafsir from the <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a> library).</li>
         <li><b>Quran text in supplications and search:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
@@ -905,6 +924,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <div class="mr-page" id="mrPage">
       <img id="mrImg" alt="صفحة من المصحف" draggable="false">
       <svg id="mrHl" class="mr-hl" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div id="mrTxt" class="mr-txt hidden" dir="rtl" data-noi18n aria-label="صفحة من المصحف"></div>
     </div>
     <div class="mr-loading" id="mrLoading">جارٍ تحميل الصفحة…</div>
   </div>

@@ -2582,3 +2582,32 @@ body.night .bk-en{ color:#5eead4; }
 .dashboard .hub-tile.hub-text .hub-count{ font-size:13.5px; font-weight:600; opacity:.7; }
 .dashboard .hub-tile.hub-text .hub-count:empty{ display:none; }
 body.night .hub-text .hub-bar{ filter:brightness(1.35); }
+
+/* 📝 المصحف المكتوب (خط مجمع الملك فهد وترتيب QUL) */
+.mr-txt{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; direction:rtl; color:#111; line-height:1; box-sizing:border-box; }
+.mr-txt.hidden, .mr-page img.hidden, .mr-hl.hidden{ display:none !important; }
+.mr-txt.tl-open{ justify-content:center; gap:calc(var(--lh) * .3); }
+.mr-txt .tl{ height:var(--lh); line-height:var(--lh); white-space:nowrap; overflow:visible; text-align:justify; text-align-last:justify; font-feature-settings:"liga"; }
+.mr-txt .tl-c{ text-align:center; text-align-last:center; }
+.mr-txt .tl-b{ font-family:qpcqc; font-size:1.55em; line-height:var(--lh); text-align:center; text-align-last:center; }
+.mr-txt .tl-sn{ position:relative; display:flex; align-items:center; justify-content:center; text-align:center; text-align-last:center; line-height:1; }
+.mr-txt .tl-hd{ font-family:qpcqc; position:absolute; left:50%; transform:translateX(-50%); line-height:1; direction:ltr; white-space:nowrap; }
+.mr-txt .tl-nm{ font-family:qpcsn; position:relative; direction:ltr; line-height:1; white-space:nowrap; }
+.mr-txt .ay{ border-radius:6px; transition:background-color .2s; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.mr-txt .ay.hl{ background:rgba(255,200,40,.38); }
+.mushaf-reader.txt-mode .mr-page{ background:#fff; box-shadow:none; }
+.mushaf-reader.txt-mode .mr-stage{ background:#fff; }
+body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-stage,
+body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-page,
+.mushaf-reader.txt-mode.tbg-dark .mr-stage, .mushaf-reader.txt-mode.tbg-dark .mr-page{ background:#141414; }
+body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-txt,
+.mushaf-reader.txt-mode.tbg-dark .mr-txt{ color:#ececec; }
+body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-txt .ay.hl,
+.mushaf-reader.txt-mode.tbg-dark .mr-txt .ay.hl{ background:rgba(255,200,40,.3); }
+.mushaf-reader.txt-mode.tbg-sepia .mr-stage, .mushaf-reader.txt-mode.tbg-sepia .mr-page{ background:#f6efdf; }
+.mushaf-reader.txt-mode.tbg-sepia .mr-txt{ color:#2a2117; }
+.mushaf-reader.txt-mode.tbg-white .mr-stage, .mushaf-reader.txt-mode.tbg-white .mr-page{ background:#fff; }
+.mushaf-reader.txt-mode.tbg-white .mr-txt{ color:#111; }
+.mushaf-reader.txt-mode.night-read:not(.tbg-white):not(.tbg-sepia) .mr-stage, .mushaf-reader.txt-mode.night-read:not(.tbg-white):not(.tbg-sepia) .mr-page{ background:#14110d; }
+.mushaf-reader.txt-mode.night-read:not(.tbg-white):not(.tbg-sepia) .mr-txt{ color:#d8d2c4; }
+.mushaf-reader.zoomed.txt-mode .mr-page{ margin:0 auto; }
