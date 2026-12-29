@@ -747,15 +747,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     </select>
   </div>
 
-  <div class="settings">
-    <label for="mushafModeSel">📖 شكل المصحف</label>
-    <select id="mushafModeSel" onchange="setMushafMode(this.value)">
-      <option value="img">المصحف المصوّر</option>
-      <option value="text">المصحف المكتوب (خط مجمع الملك فهد)</option>
-    </select>
-  </div>
   <div class="settings" id="mushafBgRow">
-    <label for="mushafBgSel">🎨 خلفية المصحف المكتوب</label>
+    <label for="mushafBgSel">🎨 خلفية المصحف</label>
     <select id="mushafBgSel" onchange="setMushafBg(this.value)">
       <option value="auto">تلقائي (حسب المظهر)</option>
       <option value="white">أبيض</option>
@@ -805,7 +798,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <label>📥 تحميل المصحف للقراءة بدون إنترنت</label>
   <div class="mushaf-offline">
     <p id="mushafOfflineInfo">الصفحات التي تقرؤها تُحفظ تلقائيًا لتفتح بدون إنترنت.</p>
-    <button type="button" id="mushafDlBtn" onclick="downloadMushaf()">تحميل المصحف والتفسير (حوالي 126 ميجابايت)</button>
+    <button type="button" id="mushafDlBtn" onclick="downloadMushaf()">تحميل المصحف والتفسير (حوالي 56 ميجابايت)</button>
     <div class="mushaf-progress hidden" id="mushafProgress"><span id="mushafProgressBar"></span></div>
     <small class="dl-size hidden" id="mushafProgressTxt"></small>
   </div>
@@ -840,72 +833,34 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <details>
     <summary>عن التطبيق</summary>
     <div class="about-ar">
-    <p>تطبيق مجاني، وقفٌ لله تعالى، بلا إعلانات ولا تسجيل دخول، ويعمل دون إنترنت عدا التلاوة.</p>
-    <h4 class="about-h">يحتوي على</h4>
-    <ul>
-      <li>المصحف الشريف بتلاوة الحصري وتفسير السعدي، مع الختمة وخطة الحفظ ودفتر التدبّر.</li>
-      <li>أحاديث مختارة من صحيحي البخاري ومسلم: فضائل الأعمال، والأخلاق والآداب، والمنهيات.</li>
-      <li>صحيح البخاري.</li>
-      <li>أذكار الصباح والمساء والصلاة والنوم، وحصن المسلم كاملًا، وأدعية من القرآن والسنة.</li>
-      <li>أسماء الله الحسنى، والسبحة، ومواقيت الصلاة، والقبلة، والتاريخ الهجري.</li>
-    </ul>
+    <p>تطبيق مجاني وقفٌ لله تعالى، بلا إعلانات ولا تسجيل، ويعمل دون إنترنت عدا التلاوة.</p>
+    <p>فيه المصحف بتلاوة الحصري وتفسير السعدي، وأحاديث من الصحيحين، وصحيح البخاري، والأذكار وحصن المسلم، والأسماء الحسنى، والسبحة، ومواقيت الصلاة.</p>
     <details class="about-src">
-      <summary>المصادر والتراجم</summary>
+      <summary>المصادر</summary>
       <ul>
-        <li><b>المصحف:</b> صفحات مصحف المدينة النبوية، <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">مجمع الملك فهد لطباعة المصحف الشريف</a>.</li>
-        <li><b>المصحف المكتوب:</b> خط QPC V1 من مجمع الملك فهد لطباعة المصحف الشريف (QPC V1 Font by King Fahd Glorious Quran Printing Complex)، وترتيب الصفحات والأسطر وخطوط أسماء السور والإطار من مكتبة <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> (CC BY 4.0).</li>
-        <li><b>التلاوة:</b> الشيخ محمود خليل الحصري، من موقع <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>. واحتياطيًا عند تعذّره: <a href="https://quranicaudio.com" target="_blank" rel="noopener">QuranicAudio</a> و<a href="https://alquran.cloud" target="_blank" rel="noopener">Islamic Network</a>.</li>
-        <li><b>التفسير وشرح الأسماء الحسنى:</b> الشيخ عبد الرحمن بن ناصر السعدي، والتفسير من مكتبة <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>.</li>
-        <li><b>نص الآيات في الأدعية والبحث:</b> من موقع <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
-        <li><b>الأحاديث والأدعية النبوية:</b> صحيح البخاري وصحيح مسلم فقط، بلفظها ورقمها.</li>
-        <li><b>صحيح البخاري:</b> من مشروع <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a>.</li>
-        <li><b>الأذكار وحصن المسلم:</b> كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني.</li>
-        <li><b>مواقيت الصلاة والتاريخ الهجري:</b> أم القرى.</li>
-      </ul>
-      <h4 class="about-h">الترجمة الإنجليزية</h4>
-      <ul>
-        <li><b>معاني القرآن:</b> مركز رواد الترجمة، من موقع <a href="https://quranenc.com/ar/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a>، الإصدار <bdi dir="ltr">1.0.22</bdi>.</li>
-        <li><b>الأحاديث:</b> البخاري بترجمة محمد محسن خان، ومسلم بترجمة عبد الحميد صديقي، من موقع <a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>.</li>
-        <li><b>حصن المسلم والأذكار:</b> ترجمة مؤسسة أصول لكتاب «حصن المسلم» (Fortress of the Muslim)، 2025.</li>
-        <li><b>صحيح البخاري:</b> رابط تحت كل حديث إلى ترجمته في Sunnah.com.</li>
-        <li><b>الخطوط:</b> IBM Plex Sans Arabic وAmiri، برخصة SIL المفتوحة للخطوط.</li>
+        <li><b>المصحف:</b> خط QPC V1 من <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">مجمع الملك فهد لطباعة المصحف الشريف</a>، وترتيب الصفحات من <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> (CC BY 4.0).</li>
+        <li><b>التلاوة:</b> الحصري من <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>. <b>التفسير:</b> السعدي من <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>. <b>نص الآيات:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
+        <li><b>الأحاديث:</b> صحيحا البخاري ومسلم بلفظها ورقمها، وصحيح البخاري من <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a>.</li>
+        <li><b>الأذكار:</b> «حصن المسلم» للقحطاني. <b>المواقيت والتاريخ:</b> أم القرى.</li>
+        <li><b>الترجمة الإنجليزية:</b> معاني القرآن من <a href="https://quranenc.com/ar/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a> (رواد، الإصدار <bdi dir="ltr">1.0.22</bdi>)، والأحاديث من <a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>، وحصن المسلم من مؤسسة أصول.</li>
       </ul>
     </details>
-    <p class="about-foot"><b>الخصوصية:</b> بياناتك وموقعك تبقى على جهازك فقط.<br><b>الحقوق:</b> جميع حقوق تصميم التطبيق وبرمجته محفوظة.</p>
+    <p class="about-foot"><b>الخصوصية:</b> بياناتك وموقعك تبقى على جهازك فقط.</p>
     </div>
     <div class="about-en" data-noi18n dir="ltr" lang="en">
-    <p>A free app, a waqf (endowment) for the sake of Allah, with no ads and no sign-in. It works offline, except recitation.</p>
-    <h4 class="about-h">Contents</h4>
-    <ul>
-      <li>The Holy Mushaf with Al-Husary’s recitation and Al-Sa‘di’s tafsir, plus khatma, memorization plan and contemplation notebook.</li>
-      <li>Selected hadiths from Sahih al-Bukhari and Sahih Muslim: virtues of deeds, manners, and prohibitions.</li>
-      <li>Sahih al-Bukhari.</li>
-      <li>Morning, evening, prayer and bedtime adhkar, the complete Hisn al-Muslim, and supplications from the Quran and Sunnah.</li>
-      <li>The Beautiful Names of Allah, tasbih, prayer times, qibla and the Hijri date.</li>
-    </ul>
+    <p>A free app, a waqf for the sake of Allah, with no ads and no sign-in. It works offline, except recitation.</p>
+    <p>It has the Mushaf with Al-Husary’s recitation and Al-Sa‘di’s tafsir, hadiths from the two Sahihs, Sahih al-Bukhari, adhkar and Hisn al-Muslim, the Names of Allah, tasbih and prayer times.</p>
     <details class="about-src">
-      <summary>Sources &amp; translations</summary>
+      <summary>Sources</summary>
       <ul>
-        <li><b>Mushaf:</b> Madinah Mushaf pages, <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">King Fahd Glorious Quran Printing Complex</a>.</li>
-        <li><b>Typeset Mushaf:</b> QPC V1 Font by King Fahd Glorious Quran Printing Complex; page and line layout, surah name and header fonts from the <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> library (CC BY 4.0).</li>
-        <li><b>Recitation:</b> Sheikh Mahmoud Khalil Al-Husary, from <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>. As a backup when it is unavailable: <a href="https://quranicaudio.com" target="_blank" rel="noopener">QuranicAudio</a> and <a href="https://alquran.cloud" target="_blank" rel="noopener">Islamic Network</a>.</li>
-        <li><b>Tafsir and the Names of Allah:</b> Sheikh Abdul-Rahman bin Nasir al-Sa‘di (tafsir from the <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a> library).</li>
-        <li><b>Quran text in supplications and search:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
-        <li><b>Hadiths and Prophetic supplications:</b> Sahih al-Bukhari and Sahih Muslim only, in their exact wording and numbers.</li>
-        <li><b>Sahih al-Bukhari:</b> from the <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a> project.</li>
-        <li><b>Adhkar and Hisn al-Muslim:</b> “Hisn al-Muslim” by Sheikh Sa‘id bin Ali bin Wahf al-Qahtani.</li>
-        <li><b>Prayer times and Hijri date:</b> Umm al-Qura.</li>
-      </ul>
-      <h4 class="about-h">English translations</h4>
-      <ul>
-        <li><b>Meanings of the Quran:</b> Rowwad Translation Center, <a href="https://quranenc.com/en/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a> (version 1.0.22).</li>
-        <li><b>Hadiths:</b> Sahih al-Bukhari, trans. Muhammad Muhsin Khan; Sahih Muslim, trans. Abdul Hamid Siddiqui (<a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>).</li>
-        <li><b>Hisn al-Muslim and adhkar:</b> Fortress of the Muslim, Osoul Foundation, 2025.</li>
-        <li><b>Sahih al-Bukhari:</b> a link under each hadith to its translation on Sunnah.com.</li>
-        <li><b>Fonts:</b> IBM Plex Sans Arabic and Amiri, under the SIL Open Font License.</li>
+        <li><b>Mushaf:</b> QPC V1 Font by <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">King Fahd Glorious Quran Printing Complex</a>; page layout from <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> (CC BY 4.0).</li>
+        <li><b>Recitation:</b> Al-Husary, <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>. <b>Tafsir:</b> Al-Sa‘di, <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>. <b>Quran text:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
+        <li><b>Hadiths:</b> Sahih al-Bukhari and Sahih Muslim, exact wording and numbers; Sahih al-Bukhari from <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a>.</li>
+        <li><b>Adhkar:</b> “Hisn al-Muslim” by al-Qahtani. <b>Prayer times and date:</b> Umm al-Qura.</li>
+        <li><b>English:</b> Quran meanings from <a href="https://quranenc.com/en/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a> (Rowwad, version 1.0.22); hadiths from <a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>; Fortress of the Muslim, Osoul Foundation.</li>
       </ul>
     </details>
-    <p class="about-foot"><b>Privacy:</b> your data and location stay on your device only.<br><b>Rights:</b> all rights to the app’s design and code are reserved.</p>
+    <p class="about-foot"><b>Privacy:</b> your data and location stay on your device only.</p>
     </div>
   </details>
 
@@ -941,7 +896,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <button id="raTimer" onclick="openTimerSheet()" aria-label="مؤقت الإيقاف">⏲</button>
     <button onclick="stopRecite()" aria-label="إيقاف التلاوة">⏹</button>
   </div>
-  <button type="button" id="surahFadlBtn" class="surah-fadl hidden" onclick="openSurahFadl()"><span data-ic="sparkles"></span><span class="sf-txt"></span></button>
+  <button type="button" id="surahFadlBtn" class="surah-fadl hidden" onclick="openSurahFadl()"><span class="sf-txt"></span></button>
   <div id="listenResume" class="listen-resume hidden">
     <button type="button" class="lr-go" onclick="resumeListening()"><span data-ic="headphones"></span><span class="lr-txt"></span></button>
     <button type="button" class="lr-x" onclick="dismissListenResume()" aria-label="إخفاء">✕</button>

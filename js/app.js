@@ -3252,7 +3252,7 @@ async function downloadSurahAudio(s){
   async function one([ss, aa, g]){
     const key = ayahUrl(ss, aa);
     if (await c.match(key)) return true;
-    const srcs = [key, "https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/" + pad3(ss) + pad3(aa) + ".mp3", "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3"];
+    const srcs = [key];
     for (const u of srcs) {
       try {
         const r = await fetch(u, { mode: "cors" });
@@ -3378,7 +3378,8 @@ async function ayahMenuCopy(s, a){
    ========================================================= */
 const TXT_DIR = "mushaf-txt/";
 const TXT_K = 100 / 1540;   // حجم الخط إلى عرض السطر (مقيس على كل الصفحات)
-function mushafMode(){ try { return localStorage.getItem("mushafMode") === "text" ? "text" : "img"; } catch (e) { return "img"; } }
+// المصحف المصوّر مخفي حتى تجهز صور أوضح: المصحف المكتوب هو المعتمد (الصور باقية في المستودع)
+function mushafMode(){ return "text"; }
 function mushafBg(){ try { return localStorage.getItem("mushafBg") || "auto"; } catch (e) { return "auto"; } }
 let txtLayout = null, txtLayoutP = null;
 function loadTxtLayout(){
@@ -3399,20 +3400,20 @@ function loadTxtFont(name, file){
 function loadTxtPage(p){
   return Promise.all([loadTxtLayout(), loadTxtFont("qpcp" + p, "p" + p + ".woff2"), loadTxtFont("qpcqc", "qc.woff2"), loadTxtFont("qpcsn", "sn.woff2")]);
 }
+function txtLineHtml(ln, sel){
+  if (ln[0] === "S") return `<div class="tl tl-sn"><span class="tl-hd">header</span><span class="tl-nm">surah${pad3(ln[1])} surah-icon</span></div>`;
+  if (ln[0] === "B") return `<div class="tl tl-b">\ufdfd</div>`;
+  const ws = ln[1].split(" "); let k = 0, inner = [];
+  for (const [s, a, n, e] of ln[2]) {
+    const part = ws.slice(k, k + n).map((w, i) => `<span class="w${e && i === n - 1 ? " m" : ""}">${w}</span>`).join(" ");
+    inner.push(`<span class="ay${sel && sel.has(s + ":" + a) ? " tsel" : ""}" data-s="${s}" data-a="${a}">${part}</span>`); k += n;
+  }
+  return `<div class="tl${ln[0] ? " tl-c" : ""}">${inner.join(" ")}</div>`;
+}
 function renderTxtPage(p){
   const box = document.getElementById("mrTxt");
   if (!box || !txtLayout) return;
-  let h = "";
-  for (const ln of txtLayout[p - 1]) {
-    if (ln[0] === "S") { h += `<div class="tl tl-sn"><span class="tl-hd">header</span><span class="tl-nm">surah${pad3(ln[1])} surah-icon</span></div>`; continue; }
-    if (ln[0] === "B") { h += `<div class="tl tl-b">\ufdfd</div>`; continue; }
-    const ws = ln[1].split(" "); let k = 0, inner = [];
-    for (const [s, a, n, e] of ln[2]) {
-      const part = ws.slice(k, k + n).map((w, i) => `<span class="w${e && i === n - 1 ? " m" : ""}">${w}</span>`).join(" ");
-      inner.push(`<span class="ay" data-s="${s}" data-a="${a}">${part}</span>`); k += n;
-    }
-    h += `<div class="tl${ln[0] ? " tl-c" : ""}">${inner.join(" ")}</div>`;
-  }
+  const h = txtLayout[p - 1].map(ln => txtLineHtml(ln)).join("");
   box.innerHTML = h;
   box.dataset.p = p;
   box.classList.toggle("hifz", hifz.on);
@@ -3438,8 +3439,10 @@ function fitTxtPage(){
   box.style.fontSize = (open ? fs * 1.15 : fs) + "px";
   box.style.padding = (fs * PY) + "px " + (fs * PX) + "px";
   box.style.setProperty("--lh", (fs * LH) + "px");
-  const cw = pw - 2 * fs * PX;
-  // إطار اسم السورة بعرض السطر
+  fitTxtLines(box, fs, pw - 2 * fs * PX, LH);
+}
+/* مقاس إطار اسم السورة، وتضييق السطر الأطول من المساحة (يُستخدم في الصفحة وفي مقتطفات الآيات) */
+function fitTxtLines(box, fs, cw, LH){
   box.querySelectorAll(".tl-sn").forEach(sn => {
     const hf = cw / 8.047;
     sn.style.height = (fs * LH) + "px";
@@ -3487,7 +3490,7 @@ function applyMushafModeUI(){
   }
   const ms = document.getElementById("mushafModeSel"); if (ms) ms.value = txt ? "text" : "img";
   const bs = document.getElementById("mushafBgSel"); if (bs) bs.value = mushafBg();
-  const row = document.getElementById("mushafBgRow"); if (row) row.hidden = !txt;
+
 }
 function setMushafMode(v){
   try { localStorage.setItem("mushafMode", v === "text" ? "text" : "img"); } catch (e) {}
@@ -4053,15 +4056,7 @@ function playAyah(s, a, withBasmala){
 
 /* مصادر احتياطية لنفس التلاوة (الحصري مرتّل): إن تعذّر مصدر جُرّب الذي بعده */
 function altAyahUrl(url, step){
-  const m = /(\d{3})(\d{3})\.mp3$/.exec(url || "");
-  if (!m) return null;
-  const s = +m[1], a = +m[2];
-  if (step === 1) return "https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/" + m[1] + m[2] + ".mp3";
-  if (step === 2 && recite.counts && recite.counts[s]) {
-    let g = a; for (let i = 1; i < s; i++) g += recite.counts[i] || 0;
-    return "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3";
-  }
-  return null;
+  return null;   // مصدر واحد للتلاوة (EveryAyah)
 }
 function ensureReciteAudio(){
   if (recite.audio) return;
@@ -5337,7 +5332,59 @@ function hifzFar(h, seq){
 }
 /* مقطع من صورة صفحة مصحف المدينة يضم آيات معيّنة، مع تظليل خفيف للآيات
    (طبقة فوق الصورة فقط، والصورة نفسها لا تتغير). الصور تُحمَّل عند ظهورها. */
+/* مقتطفات الآيات (البحث، وورد الحفظ والتدبّر) بخط المصحف المكتوب: الأسطر التي فيها الآيات كما في صفحتها */
 function mushafCrops(list, opts = {}){
+  if (mushafMode() !== "text") return mushafCropsImg(list, opts);
+  buildAyatIndex();
+  const byPage = new Map();
+  list.forEach(([s, a]) => {
+    const p = recite.index[s * 1000 + a];
+    [p - 1, p].forEach(pp => {   // الآية قد تبدأ في صفحة وتنتهي في التالية
+      if (pp < 1 || !findAyahOnPage(pp, s, a)) return;
+      if (!byPage.has(pp)) byPage.set(pp, []);
+      byPage.get(pp).push([s, a]);
+    });
+  });
+  let html = "";
+  [...byPage.keys()].sort((x, y) => x - y).forEach(p => {
+    const items = byPage.get(p), [s0, a0] = items[0];
+    html += `<div class="tcrop" data-p="${p}" data-ay="${items.map(x => x.join(":")).join(",")}" data-whole="${opts.whole ? 1 : ""}" role="img" aria-label="صفحة ${p}" onclick="openMushafAtAyah(${s0},${a0})"><div class="mr-txt tc-box" dir="rtl" data-noi18n></div></div>
+      ${opts.noCaption ? "" : `<small class="hz-pg">صفحة ${toArabicDigits(p)} من مصحف المدينة · اضغط لفتح الصفحة كاملة</small>`}`;
+  });
+  clearTimeout(tcropT); tcropT = setTimeout(hydrateTxtCrops, 0);
+  return html;
+}
+let tcropT = null, tcropRO = null;
+async function hydrateTxtCrops(){
+  const els = [...document.querySelectorAll(".tcrop:not(.done)")];
+  if (!els.length) return;
+  try { await loadTxtLayout(); await loadTxtFont("qpcqc", "qc.woff2"); await loadTxtFont("qpcsn", "sn.woff2"); } catch (e) { return; }
+  if (!tcropRO && typeof ResizeObserver !== "undefined") tcropRO = new ResizeObserver(es => es.forEach(en => fitTxtCrop(en.target)));
+  for (const el of els) {
+    if (!el.isConnected || el.classList.contains("done")) continue;
+    const p = +el.dataset.p, box = el.querySelector(".tc-box");
+    try { await loadTxtFont("qpcp" + p, "p" + p + ".woff2"); }
+    catch (e) { box.textContent = tr("تعذّر تحميل الصفحة. تأكد من الاتصال بالإنترنت."); continue; }
+    el.classList.add("done");
+    const whole = el.dataset.whole === "1", sel = new Set(el.dataset.ay.split(","));
+    box.style.fontFamily = "qpcp" + p;
+    box.innerHTML = txtLayout[p - 1].filter(ln => whole || (typeof ln[0] === "number" && ln[2].some(([s, a]) => sel.has(s + ":" + a))))
+      .map(ln => txtLineHtml(ln, whole ? null : sel)).join("");
+    fitTxtCrop(el);
+    if (tcropRO) tcropRO.observe(el);
+  }
+}
+function fitTxtCrop(el){
+  const box = el.querySelector(".tc-box"), W = el.clientWidth;
+  if (!box || !box.firstChild || W < 40 || el._w === W) return;
+  el._w = W;
+  const PX = 0.3, LH = 1.78, fs = W / (1 / TXT_K + 2 * PX);
+  box.style.fontSize = fs + "px";
+  box.style.padding = (fs * 0.2) + "px " + (fs * PX) + "px";
+  box.style.setProperty("--lh", (fs * LH) + "px");
+  fitTxtLines(box, fs, W - 2 * fs * PX, LH);
+}
+function mushafCropsImg(list, opts = {}){
   buildAyatIndex();
   const byPage = new Map();
   list.forEach(([s, a]) => {
@@ -5953,9 +6000,7 @@ function openReminderHadith(cat, ref, title){
   const tools = document.createElement("div"); tools.className = "card-tools";
   const sh = document.createElement("button"); sh.type = "button"; sh.className = "mini-btn"; sh.textContent = "📋 نسخ / مشاركة";
   sh.onclick = () => handleDuaCopy(it.text + "\n\n" + it.ref, "حديث نبوي");
-  const go = document.createElement("button"); go.type = "button"; go.className = "mini-btn"; go.textContent = "📖 افتحه في الأحاديث";
-  go.onclick = () => { closeSheet(); setTimeout(() => navigate(hadithRoute(cat, ref)), 60); };
-  tools.append(sh, makeImgBtn({ kind: "hadith", head: "حديث نبوي", text: it.text, source: it.ref }), makeStar({ text: it.text, source: it.ref, type: "حديث · " + it.cat }), go);
+  tools.append(sh, makeImgBtn({ kind: "hadith", head: "حديث نبوي", text: it.text, source: it.ref }), makeStar({ text: it.text, source: it.ref, type: "حديث · " + it.cat }));
   wrap.appendChild(tools);
   openSheet(typeof tr === "function" ? tr(title) : title, wrap);
 }
