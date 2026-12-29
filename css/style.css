@@ -1355,7 +1355,7 @@ body.night .resume-bar .resume-x{ color:#fde68a; border-color:rgba(250,204,21,.3
 .backup-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
 .backup-btns button{ width:auto; flex:1 1 120px; min-height:42px; font-size:15px; }
 .backup-note{ display:block; margin-top:6px; font-size:13px; opacity:.75; line-height:1.6; }
-.app-toast{ position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:9999; max-width:90vw;
+.app-toast{ position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:9999; width:max-content; max-width:90vw; text-align:center;
   padding:10px 16px; border-radius:14px; background:#14532d; color:#fff; font-size:15px; box-shadow:0 6px 18px rgba(0,0,0,.2); }
 /* 📗 خطة الحفظ والمراجعة */
 .hz-h{ margin:12px 0 6px; padding:6px 10px; border-radius:10px; background:#dcfce7; color:#14532d; font-weight:800; font-size:15px; }

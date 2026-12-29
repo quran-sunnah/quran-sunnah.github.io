@@ -2486,12 +2486,12 @@ function getNextPrayer(prayers) {
 
 
 /* =========================================================
-   🌟 بناء صفحات فضائل الأعمال والأذكار من البيانات
+   بناء صفحات «العقيدة والعبادات» من البيانات
    ========================================================= */
 const FADAIL_ORDER = ["iman", "quran", "tahara", "salah", "jumuah", "siyam", "sadaqa", "hajj", "dhikr"];
 const ADAB_ORDER = ["mahasin", "yawmi", "muamalat"];
 const TARHIB_ORDER = ["all"];
-/* صفحات الأحاديث: فضائل الأعمال، والأخلاق والآداب (نفس طريقة العرض والبحث) */
+/* صفحات الأحاديث: العقيدة والعبادات، والأخلاق والآداب والمعاملات (نفس طريقة العرض والبحث) */
 const HPAGES = {
   fadail: { data: () => (typeof fadail !== "undefined" ? fadail : []), order: FADAIL_ORDER, pre: "fadail", sec: "fsec-" },
   adab:   { data: () => (typeof adab !== "undefined" ? adab : []),     order: ADAB_ORDER,   pre: "adab",   sec: "asec-" },
@@ -2994,8 +2994,8 @@ function openMarkForm(p){
   let color = cur ? cur.c : MARK_COLORS[list.length % MARK_COLORS.length];
   const wrap = document.createElement("div"); wrap.className = "bm-form";
   wrap.innerHTML = `<label>اللون</label><div class="bm-cols"></div>
-    <label for="bmName">اسم العلامة</label><input id="bmName" type="text" maxlength="40" placeholder="اكتب اسمًا للعلامة (اختياري)">
-    <label for="bmNote">ملاحظة (اختيارية)</label><input id="bmNote" type="text" maxlength="80" placeholder="مثل: أراجع من أول السورة">
+    <label for="bmName">اسم العلامة (اختياري)</label><input id="bmName" type="text" maxlength="40" placeholder="اكتب اسمًا للعلامة">
+    <label for="bmNote">ملاحظة (اختيارية)</label><input id="bmNote" type="text" maxlength="80" placeholder="اكتب ملاحظة">
     <div class="sheet-actions"><button type="button" class="primary bm-save">حفظ العلامة</button>${cur ? '<button type="button" class="bm-del">🗑️ حذف العلامة</button>' : ""}</div>`;
   const cols = wrap.querySelector(".bm-cols");
   MARK_COLORS.forEach(c => {
@@ -3012,7 +3012,7 @@ function openMarkForm(p){
     l.unshift({ p, name: name.value.trim(), note: note.value.trim(), c: color, ctx, t: cur ? cur.t : Date.now() });
     if (l.length > 90) l = l.slice(0, 90);
     saveMushafMarks(l);
-    showToast(cur ? "حُفظت العلامة" : "🔖 وُضعت علامة على صفحة " + toArabicDigits(p));
+    showToast(cur ? tr("حُفظت العلامة") : (currentLang() === "en" ? "🔖 Bookmark added on page " + p : "🔖 وُضعت علامة على صفحة " + toArabicDigits(p)));
     document.getElementById("mrMarkBtn")?.classList.toggle("on", isMushafMarked(mushafPage));
     try { renderMushafHome(); } catch (e) {}
     openMarksSheet();
@@ -3684,7 +3684,7 @@ const MUSHAF_BG_NAMES = { auto: "تلقائي (حسب المظهر)", white: "أ
 function cycleMushafBg(){
   const cur = mushafBg(), nx = MUSHAF_BGS[(MUSHAF_BGS.indexOf(cur) + 1) % MUSHAF_BGS.length];
   setMushafBg(nx);
-  showToast(tr("الخلفية: ") + tr(MUSHAF_BG_NAMES[nx]));
+  showToast(tr("الخلفية") + ": " + tr(MUSHAF_BG_NAMES[nx]));
 }
 function setMushafBg(v){
   try { localStorage.setItem("mushafBg", v); } catch (e) {}
@@ -7885,7 +7885,7 @@ function hubFit(id){
 function hubFitAll(){ HUB_FIT.forEach(hubFit); }
 window.addEventListener("resize", () => { clearTimeout(hubFitAll._t); hubFitAll._t = setTimeout(hubFitAll, 120); });
 
-/* v186: عدد الأحاديث تحت كل قسم في صفحة «أحاديث مختارة» */
+/* v186: عدد الأحاديث تحت كل قسم في صفحة «أحاديث من الصحيحين» */
 function fillHubCounts(){
   try {
     const src = { fadail: typeof fadail !== "undefined" ? fadail : [], adab: typeof adab !== "undefined" ? adab : [], tarhib: typeof tarhib !== "undefined" ? tarhib : [] };
