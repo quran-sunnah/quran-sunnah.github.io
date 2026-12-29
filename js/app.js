@@ -3181,19 +3181,27 @@ function toggleHifz(force){
   box?.querySelectorAll(".w.shown").forEach(w => w.classList.remove("shown"));
   document.getElementById("mrHifzBtn")?.classList.toggle("on", hifz.on);
   let h = document.getElementById("hifzBar");
-  if (!hifz.on) { if (recOn()) rec.mr.stop(); h?.remove(); return; }
+  const reader = document.getElementById("mushafReader");
+  reader?.classList.toggle("hifz-on", hifz.on);
+  if (!hifz.on) { if (recOn()) rec.mr.stop(); h?.remove(); try { fitMushafPage(); } catch (e) {} return; }
   try { cancelAyahPick(); } catch (e) {}
   if (!h) {
+    // لوحة وضع الحفظ: داخل تخطيط القارئ (فوق الشريط السفلي) فلا تغطي أسطر الصفحة
     h = document.createElement("div");
-    h.id = "hifzBar"; h.className = "sel-hint hifz-bar"; h.setAttribute("role", "status");
-    showToast(tr("وضع الحفظ: اضغط على الكلمة لإظهارها"));
-    h.innerHTML = `<button type="button" id="hifzRecBtn" onclick="hifzRecToggle()"></button>
-      <button type="button" id="hifzMyRec" onclick="openRecSheet(mushafPage)" hidden>${tr("▶ تسميعي")}</button>
-      <button type="button" onclick="hifzRevealNext()">${tr("الآية التالية")}</button>
-      <button type="button" onclick="hifzHideAll()">${tr("إخفاء الكل")}</button>
-      <button type="button" onclick="toggleHifz(false)" aria-label="${tr("إنهاء وضع الحفظ")}">✕</button>`;
-    document.getElementById("mushafReader")?.appendChild(h);
+    h.id = "hifzBar"; h.className = "hifz-panel";
+    h.innerHTML = `<div class="hz-head"><b>${tr("وضع الحفظ")}</b><span>${tr("اضغط على الكلمة لإظهارها")}</span>
+        <button type="button" class="hz-x" onclick="toggleHifz(false)" aria-label="${tr("إنهاء وضع الحفظ")}">✕</button></div>
+      <div class="hz-row">
+        <button type="button" class="hz-btn hz-rec" id="hifzRecBtn" onclick="hifzRecToggle()"><span class="hz-ic">🎙</span><small class="hz-l"></small></button>
+        <button type="button" class="hz-btn" onclick="hifzRevealNext()"><span class="hz-ic">👁️</span><small>${tr("إظهار آية")}</small></button>
+        <button type="button" class="hz-btn" onclick="hifzHideAll()"><span class="hz-ic">🙈</span><small>${tr("إخفاء الكل")}</small></button>
+        <button type="button" class="hz-btn" id="hifzMyRec" onclick="openRecSheet(mushafPage)" hidden><span class="hz-ic">▶️</span><small>${tr("تسميعي")}</small></button>
+      </div>`;
+    const bottom = reader?.querySelector(".mr-bottom");
+    if (bottom) reader.insertBefore(h, bottom); else reader?.appendChild(h);
   }
+  updateRecUI(); refreshRecBtn();
+  try { fitMushafPage(); } catch (e) {}
 }
 /* 🎙️ تسجيل التسميع في وضع الحفظ: يبقى على الجهاز فقط (آخر تسجيل لكل صفحة) */
 const REC_CACHE = "quran-rec-v1";
@@ -3203,6 +3211,16 @@ function recOn(){ return !!(rec.mr && rec.mr.state === "recording"); }
 async function hifzRecToggle(){
   if (recOn()) { rec.mr.stop(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { showToast(tr("التسجيل غير مدعوم في هذا المتصفح.")); return; }
+  let asked = false; try { asked = localStorage.getItem("micInfo") === "1"; } catch (e) {}
+  if (!asked) {
+    // قبل أول تسجيل: شرح سؤال المتصفح عن الميكروفون
+    const w = document.createElement("div");
+    w.innerHTML = `<p class="tf-range">${tr("سجّل تسميعك ثم استمع له وراجع نفسك. سيسألك المتصفح مرة واحدة عن السماح باستخدام الميكروفون، فاختر «سماح». التسجيل يبقى على جهازك فقط ولا يُرفع لأي مكان.")}</p>
+      <div class="sheet-actions"><button type="button" class="primary">${tr("ابدأ التسجيل")}</button></div>`;
+    w.querySelector("button").onclick = () => { try { localStorage.setItem("micInfo", "1"); } catch (e) {} closeSheet(); hifzRecToggle(); };
+    openSheet(tr("🎙 تسجيل التسميع"), w);
+    return;
+  }
   try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { showToast(tr("لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات المتصفح ثم أعد المحاولة.")); return; }
   if (recite.active) stopRecite();
@@ -3230,8 +3248,9 @@ function updateRecUI(){
   const b = document.getElementById("hifzRecBtn"); if (!b) return;
   const on = recOn(), sec = on ? Math.floor((Date.now() - rec.t0) / 1000) : 0;
   b.classList.toggle("rec-on", on);
-  if (on) b.innerHTML = "⏹ <bdi dir=\"ltr\">" + toArabicDigits(Math.floor(sec / 60)) + ":" + toArabicDigits(String(sec % 60).padStart(2, "0")) + "</bdi>";
-  else b.textContent = tr("🎙 تسجيل");
+  document.getElementById("mushafReader")?.classList.toggle("recording", on);
+  const l = b.querySelector(".hz-l");
+  if (l) l.textContent = on ? tr("إيقاف") + " \u2066" + toArabicDigits(Math.floor(sec / 60)) + ":" + toArabicDigits(String(sec % 60).padStart(2, "0")) + "\u2069" : tr("تسجيل");
   b.setAttribute("aria-label", on ? tr("إيقاف التسجيل") : tr("تسجيل التسميع"));
 }
 async function refreshRecBtn(){
@@ -3366,6 +3385,8 @@ async function offlineAudioUrl(url){
   } catch (e) { return null; }
 }
 let audioDownloading = 0;
+function audioPartSet(){ return new Set(lsJSON("audioDlPart", [], isArr) || []); }
+function saveAudioPart(set){ try { localStorage.setItem("audioDlPart", JSON.stringify([...set])); } catch (e) {} }
 async function downloadSurahAudio(s){
   if (audioDownloading || !("caches" in window)) return;
   try { await loadAyatData(); buildAyatIndex(); } catch (e) { showToast(tr("تعذّر التحميل. تأكد من الاتصال بالإنترنت.")); return; }
@@ -3376,33 +3397,51 @@ async function downloadSurahAudio(s){
   const list = []; for (let a = 1; a <= n; a++) list.push([s, a, g0 + a]);
   if (s !== 1 && s !== 9) list.push([1, 1, 1]);   // البسملة قبل السورة
   const name = quranSurahs[s - 1].n;
-  const body = openSheet("⬇️ " + "تحميل تلاوة سورة " + name, `<p id="adTxt">${tr("جارٍ التحميل… لا تغلق التطبيق حتى يكتمل.")}</p><div class="mushaf-progress"><span id="adBar"></span></div>`);
-  let done = 0, failed = 0, next = 0;
-  const tick = () => { const b = document.getElementById("adBar"); if (b) b.style.width = Math.round(done / list.length * 100) + "%"; };
+  openSheet("⬇️ " + "تحميل تلاوة سورة " + name, `<p id="adTxt">${tr("جارٍ التحميل… لا تغلق التطبيق حتى يكتمل.")}</p><div class="mushaf-progress"><span id="adBar"></span></div><p id="adCount" class="tf-range"></p><div class="sheet-actions" id="adAct"></div>`);
+  let saved = 0;
+  const tick = () => {
+    const b = document.getElementById("adBar"); if (b) b.style.width = Math.round(saved / list.length * 100) + "%";
+    const t = document.getElementById("adCount"); if (t) t.textContent = toArabicDigits(saved) + " / " + toArabicDigits(list.length) + " " + tr("آية");
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function grab(u){
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const to = setTimeout(() => ctl && ctl.abort(), 25000);
+    try {
+      const r = await fetch(u, { mode: "cors", signal: ctl ? ctl.signal : undefined });
+      if (!r.ok) return null;
+      const b = await r.blob();
+      return b.size >= 1000 ? b : null;
+    } catch (e) { return null; } finally { clearTimeout(to); }
+  }
   async function one([ss, aa, g]){
     const key = ayahUrl(ss, aa);
     if (await c.match(key)) return true;
     const srcs = [key, altAyahUrl(key, 1), "https://cdn.islamic.network/quran/audio/128/ar.husary/" + g + ".mp3"];
-    for (const u of srcs) {
-      try {
-        const r = await fetch(u, { mode: "cors" });
-        if (!r.ok) continue;
-        const b = await r.blob();
-        if (b.size < 1000) continue;
-        await c.put(key, new Response(b, { headers: { "Content-Type": "audio/mpeg" } }));
-        return true;
-      } catch (e) {}
+    for (let round = 0; round < 2; round++) {   // محاولتان لكل مصدر، مع مهلة قصيرة بينهما
+      for (const u of srcs) {
+        const b = await grab(u);
+        if (b) { try { await c.put(key, new Response(b, { headers: { "Content-Type": "audio/mpeg" } })); return true; } catch (e) { return false; } }
+      }
+      await wait(1200);
     }
     return false;
   }
-  async function worker(){ while (next < list.length) { const it = list[next++]; if (!(await one(it))) failed++; done++; tick(); } }
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  let next = 0; const missing = [];
+  async function worker(){ while (next < list.length) { const it = list[next++]; if (await one(it)) saved++; else missing.push(it); tick(); } }
+  tick();
+  await Promise.all([worker(), worker(), worker()]);
   audioDownloading = 0;
-  const t = document.getElementById("adTxt");
-  if (!failed) {
-    const set = audioDlSet(); set.add(s); saveAudioDl(set);
+  const t = document.getElementById("adTxt"), act = document.getElementById("adAct");
+  const full = audioDlSet(), part = audioPartSet();
+  if (!missing.length) {
+    full.add(s); part.delete(s); saveAudioDl(full); saveAudioPart(part);
     if (t) t.textContent = tr("✅ حُفظت تلاوة السورة، وتعمل الآن دون إنترنت.");
-  } else if (t) t.textContent = tr("تعذّر حفظ بعض الآيات. تأكد من الاتصال ثم أعد المحاولة.");
+  } else {
+    if (saved) { part.add(s); saveAudioPart(part); }   // ما حُفظ يعمل دون إنترنت، والباقي من الإنترنت
+    if (t) t.textContent = tr("حُفظت بعض الآيات، وتعذّر حفظ الباقي. تأكد من الاتصال ثم اضغط «إكمال التحميل»؛ يُحمَّل الناقص فقط.");
+    if (act) { const b = document.createElement("button"); b.type = "button"; b.className = "primary"; b.textContent = tr("إكمال التحميل"); b.onclick = () => downloadSurahAudio(s); act.appendChild(b); }
+  }
   try { renderAudioDlInfo(); } catch (e) {}
 }
 async function deleteSurahAudio(s){
@@ -3412,6 +3451,7 @@ async function deleteSurahAudio(s){
     for (let a = 1; a <= n; a++) { const k = ayahUrl(s, a); await c.delete(k); if (offlineAudio.has(k)) { URL.revokeObjectURL(offlineAudio.get(k)); offlineAudio.delete(k); } }
   } catch (e) {}
   const set = audioDlSet(); set.delete(s); saveAudioDl(set);
+  const part = audioPartSet(); part.delete(s); saveAudioPart(part);
   openAudioDlSheet();
   try { renderAudioDlInfo(); } catch (e) {}
 }
@@ -3459,7 +3499,7 @@ function openAyahMenu(s, a){
     <button class="opt" onclick="ayahMenuPick(${s},${a})">🔁 تحديد آيات للاستماع والتكرار</button>
     <button class="opt" onclick="ayahSel.menu=false;closeSheet();openTafsir(${s},${a})">📘 التفسير</button>
     <button class="opt" onclick="ayahMenuCopy(${s},${a})">📋 نسخ الآية</button>
-    ${audioDlSet().has(s) ? `<button class="opt" onclick="openAudioDlSheet()">✅ تلاوة السورة محفوظة دون إنترنت</button>` : `<button class="opt" onclick="downloadSurahAudio(${s})">⬇️ تحميل تلاوة سورة ${name} للاستماع دون إنترنت</button>`}
+    ${audioDlSet().has(s) ? `<button class="opt" onclick="openAudioDlSheet()">✅ تلاوة السورة محفوظة دون إنترنت</button>` : audioPartSet().has(s) ? `<button class="opt" onclick="downloadSurahAudio(${s})">⬇️ إكمال تحميل تلاوة سورة ${name}</button>` : `<button class="opt" onclick="downloadSurahAudio(${s})">⬇️ تحميل تلاوة سورة ${name} للاستماع دون إنترنت</button>`}
   </div>`);
   ayahSel.menu = true;
 }
@@ -3487,7 +3527,6 @@ function showSelHint(on){
     h.innerHTML = `<span>${tr("اضغط على آخر آية تريدها في المقطع")}</span><button type="button" onclick="cancelAyahPick()">${tr("إلغاء")}</button>`;
     document.getElementById("mushafReader")?.appendChild(h);
   }
-  updateRecUI(); refreshRecBtn();
 }
 function cancelAyahPick(){
   ayahSel.picking = false; showSelHint(false);
@@ -4248,7 +4287,7 @@ function startAudio(url){
   // التلاوة المحفوظة على الجهاز أولًا (تعمل دون إنترنت)
   const k = audioKey(url), m = /(\d{3})\d{3}\.mp3$/.exec(url || ""), sv = m ? +m[1] : 0;
   const cached = k && offlineAudio.get(k);
-  if (cached || (sv && (audioDlSet().has(sv) || k === ayahUrl(1, 1)))) {
+  if (cached || (sv && (audioDlSet().has(sv) || audioPartSet().has(sv) || k === ayahUrl(1, 1)))) {
     if (cached) { recite.curTry = cached; recite.audio.src = cached; playCurrent(); return; }
     offlineAudioUrl(url).then(u => {
       if (recite.baseUrl !== url) return;

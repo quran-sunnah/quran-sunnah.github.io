@@ -2671,3 +2671,20 @@ body.night .tcrop{ background:#141414; color:#ececec; border-color:rgba(255,255,
 .rec-row .rec-play, .rec-row .rec-del{ flex:none; width:40px; min-width:40px; height:40px; min-height:40px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; }
 .rec-row .rec-play{ background:var(--accent); color:#fff; border:0; }
 .rec-row .rec-del{ background:rgba(220,38,38,.1); color:#b91c1c; border:0; }
+/* 🧠 لوحة وضع الحفظ */
+.hifz-panel{ flex:none; padding:8px 10px 6px; background:var(--card, #fff); border-top:1px solid rgba(128,128,128,.18); }
+body.night .hifz-panel{ background:#111827; }
+.hz-head{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.hz-head b{ font-size:14px; }
+.hz-head span{ font-size:12px; opacity:.7; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hz-head .hz-x{ flex:none; width:30px; min-width:30px; height:30px; min-height:30px; padding:0; border-radius:8px; }
+.hz-row{ display:flex; gap:8px; }
+.hz-btn{ flex:1 1 0; min-width:0; min-height:54px; padding:6px 4px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+.hz-btn small{ font-size:12px; font-weight:700; white-space:nowrap; }
+.hz-btn .hz-ic{ font-size:18px; line-height:1; display:flex; }
+.hz-btn[hidden]{ display:none !important; }
+.hz-rec{ background:rgba(220,38,38,.08); color:#b91c1c; border-color:rgba(220,38,38,.25); }
+.hz-rec.rec-on{ background:#dc2626 !important; color:#fff !important; animation:recPulse 1.4s ease-in-out infinite; }
+@keyframes recPulse{ 50%{ box-shadow:0 0 0 6px rgba(220,38,38,.18); } }
+@media (prefers-reduced-motion: reduce){ .hz-rec.rec-on{ animation:none; } }
+.hz-row .hz-btn{ flex:1 1 0 !important; width:auto !important; max-width:none !important; }
