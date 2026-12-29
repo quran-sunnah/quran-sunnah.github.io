@@ -2666,3 +2666,5 @@ body.night .tcrop{ background:#141414; color:#ececec; border-color:rgba(255,255,
 .about-has{ margin-bottom:4px; font-weight:700; }
 .about-list{ margin:0 0 10px; padding-inline-start:20px; line-height:1.9; }
 .about-list li{ margin-bottom:2px; }
+.about-list ul{ margin:2px 0 4px; padding-inline-start:18px; list-style:circle; }
+.about-list ul{ margin:2px 0 4px; padding-inline-start:18px; list-style:circle; }
