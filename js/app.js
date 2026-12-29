@@ -6002,6 +6002,9 @@ function dailyHadithIndex(n){
   const day = hadithDayNumber();
   return ((day * 37) % n + n) % n; // خطوة ثابتة تنقّل بين الأقسام
 }
+/* أحاديث تبقى في الأحاديث المختارة ولا تظهر في «حديث نبوي» بالصفحة الرئيسية */
+const DAILY_SKIP = ["مسلم (1742)", "مسلم (3005)", "مسلم (2203)", "البخاري (3616)", "مسلم (2444)", "البخاري (4449)", "مسلم (963)", "البخاري (1284)", "مسلم (975)", "مسلم (899)", "مسلم (2055)", "البخاري (2049)", "مسلم (2718)", "البخاري (6361)", "مسلم (1967)", "البخاري (846)", "البخاري (2993)", "البخاري (1797)", "مسلم (1150)", "مسلم (920)", "مسلم (1434)", "البخاري (142)", "البخاري (5891)", "مسلم (2263)", "البخاري (6258)", "مسلم (3000)", "البخاري (141)", "البخاري (5671)", "مسلم (918)", "البخاري (3303)", "مسلم (1006)", "البخاري (1283)", "البخاري (6030)", "البخاري (3493)", "البخاري (5688)", "مسلم (1648)", "البخاري (7072)", "البخاري (6767)", "البخاري (6810)", "البخاري (1237)"];
+const dailySkipped = ref => DAILY_SKIP.some(r => String(ref || "").includes(r));
 function renderDailyHadith(){
   const box = document.getElementById("dailyHadith");
   if (!box) return;
@@ -6011,8 +6014,8 @@ function renderDailyHadith(){
   const SEASONAL = { siyam: ["(760)", "(1164)", "(1162)", "(1163)", "(1950)", "(2026)", "(759)", "(1901)", "(2017)", "(1079)", "(1174)"], hajj: ["(1348)", "(969)", "(1141)"] };
   // حديث اليوم للفضائل والأجر والتوحيد والصلاة والآداب والمنهيات؛ الصيام والحج والجمعة في أيامها، وأدعية المواقف تبقى في صفحاتها
   const DAILY_CATS = ["iman", "quran", "suwar", "salah", "sadaqa", "duaa", "dhikr", "mahasin", "muamalat", "yawmi", "all"];
-  const DAILY_SKIP = ["مسلم (1742)", "مسلم (3005)", "مسلم (2203)", "البخاري (3616)", "مسلم (2444)", "البخاري (4449)", "مسلم (963)", "البخاري (1284)", "مسلم (975)", "مسلم (899)", "مسلم (2055)", "البخاري (2049)", "مسلم (2718)", "البخاري (6361)", "مسلم (1967)", "البخاري (846)", "البخاري (2993)", "البخاري (1797)", "مسلم (1150)", "مسلم (920)", "مسلم (1434)", "البخاري (142)", "البخاري (5891)", "مسلم (2263)", "البخاري (6258)", "مسلم (3000)"];
-  const normal = items.filter(x => DAILY_CATS.includes(x.cid) && !(SEASONAL[x.cid] || []).some(r => x.ref.includes(r)) && !DAILY_SKIP.some(r => x.ref.includes(r)));
+
+  const normal = items.filter(x => DAILY_CATS.includes(x.cid) && !(SEASONAL[x.cid] || []).some(r => x.ref.includes(r)) && !dailySkipped(x.ref));
   const nk = normalDayNumber(hadithDayNumber()), nn = normal.length;
   const it = themedDailyHadith() || normal[(((nk % nn) + nn) % nn) * dailyStep(nn) % nn];
   box.innerHTML = "";
@@ -7598,8 +7601,9 @@ function themedDailyHadith(){
   if (t.kind === "pool") { const r = t.refs[((t.k % t.refs.length) + t.refs.length) % t.refs.length]; return dailyRef(r); }
   const sec = fadail.find(c => c.id === t.id);
   if (!sec || !sec.items.length) return null;
-  const n = sec.items.length;
-  return { cat: sec.title, ...sec.items[((t.k % n) + n) % n] };
+  const pool = sec.items.filter(x => !dailySkipped(x.ref));
+  const n = pool.length; if (!n) return null;
+  return { cat: sec.title, ...pool[((t.k % n) + n) % n] };
 }
 /* الأيام العادية: الحديث التالي بالترتيب، حتى تمر أحاديث القائمة كلها مرة واحدة ثم تبدأ من أولها.
    أيام المناسبات لا تأخذ دور حديث، بل يتأجل إلى اليوم العادي التالي */
