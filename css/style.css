@@ -2651,3 +2651,5 @@ body.night .mushaf-reader.txt-mode:not(.tbg-white):not(.tbg-sepia) .mr-txt .ay.h
 .bm-cols button{ width:34px !important; min-width:34px; height:34px; min-height:34px; flex:none; }
 .bm-chips button{ width:auto; min-height:0; font-weight:600; }
 .bm-add{ min-height:48px; }
+.ctx-marks{ display:block; width:100%; min-height:44px; margin-top:8px; border-radius:12px; font-size:14px; font-weight:700; padding:10px; }
+.ctx-marks{ display:block; width:100%; min-height:44px; margin-top:8px; border-radius:12px; font-size:14px; font-weight:700; padding:10px; }

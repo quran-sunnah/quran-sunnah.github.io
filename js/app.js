@@ -2745,7 +2745,11 @@ function mushafSrc(p){ return "mushaf/" + String(p).padStart(3, "0") + ".webp"; 
 function clampPage(p){ p = parseInt(p, 10); return isNaN(p) ? 1 : Math.min(MUSHAF_PAGES, Math.max(1, p)); }
 function getMushafLast(){ return clampPage(localStorage.getItem("mushafLastPage") || 1); }
 const MARK_COLORS = ["#16a34a", "#2563eb", "#d97706", "#db2777", "#7c3aed"];
-const MARK_NAMES = ["القراءة", "الحفظ", "التدبّر", "المراجعة"];
+const MARK_CTX = { read: "القراءة", hifz: "الحفظ", tad: "التدبّر" };
+/* القسم الذي فُتح منه المصحف: لكل قسم علاماته الخاصة */
+let mushafCtx = (() => { try { const c = sessionStorage.getItem("mushafCtx"); return MARK_CTX[c] ? c : "read"; } catch (e) { return "read"; } })();
+let pendingCtx = null;
+function setMushafCtx(c){ mushafCtx = MARK_CTX[c] ? c : "read"; try { sessionStorage.setItem("mushafCtx", mushafCtx); } catch (e) {} }
 /* 🔖 علامات متعددة: [{p, name, t}] — الأحدث أولًا، مع ترحيل العلامة القديمة */
 function getMushafMarks(){
   let list = lsJSON("mushafMarks", null, v => isArr(v) && v.every(x => isObj(x) && x.p));
@@ -2755,7 +2759,7 @@ function getMushafMarks(){
     if (old) list.push({ p: clampPage(old), name: "", t: Date.now() });
     try { localStorage.setItem("mushafMarks", JSON.stringify(list)); } catch (e) {}
   }
-  return list.map(x => ({ p: clampPage(x.p), name: String(x.name || ""), t: x.t || 0, c: MARK_COLORS.includes(x.c) ? x.c : MARK_COLORS[0], note: String(x.note || "") }));
+  return list.map(x => ({ p: clampPage(x.p), name: String(x.name || ""), t: x.t || 0, c: MARK_COLORS.includes(x.c) ? x.c : MARK_COLORS[0], note: String(x.note || ""), ctx: MARK_CTX[x.ctx] ? x.ctx : "read" }));
 }
 function saveMushafMarks(list){
   try {
@@ -2763,8 +2767,9 @@ function saveMushafMarks(list){
     if (list.length) localStorage.setItem("mushafBookmark", list[0].p); else localStorage.removeItem("mushafBookmark");
   } catch (e) {}
 }
-function isMushafMarked(p){ return getMushafMarks().some(x => x.p === p); }
-function getMushafMark(){ const l = getMushafMarks(); return l.length ? l[0].p : null; }
+function marksOf(ctx){ return getMushafMarks().filter(x => x.ctx === ctx); }
+function isMushafMarked(p){ return marksOf(mushafCtx).some(x => x.p === p); }
+function getMushafMark(){ const l = marksOf("read"); return l.length ? l[0].p : null; }
 
 function surahOfPage(p){
   let s = quranSurahs[0];
@@ -2799,7 +2804,7 @@ function renderMushafHome(){
   if (ri) ri.textContent = last ? (EN ? "Page " + getMushafLast() : "صفحة " + toArabicDigits(getMushafLast())) : (EN ? "Al-Fatiha" : "الفاتحة");
   const mk = getMushafMark();
   const mi = document.getElementById("mushafMarkInfo");
-  const mkN = getMushafMarks().length;
+  const mkN = marksOf("read").length;
   if (mi) mi.textContent = !mkN ? (EN ? "None" : "لا توجد") : mkN === 1 ? (EN ? "Page " + mk : "صفحة " + toArabicDigits(mk)) : (EN ? mkN + " bookmarks" : toArabicDigits(mkN) + " علامات");
   renderMushafList();
   renderKhatmaCard();
@@ -2824,6 +2829,7 @@ function toggleQuranPanel(key, keep){
 }
 function updateQuranTiles(){
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  [["hifz", "ctxMarksHifz"], ["tad", "ctxMarksTad"]].forEach(([c, id]) => { const n = marksOf(c).length; set(id, n ? "(" + toArabicDigits(n) + ")" : ""); });
   const k = getKhatma();
   if (!k) set("qtKhatmaInfo", "ابدأ");
   else { const st = khatmaStatus(k); set("qtKhatmaInfo", st.done ? "تمّت ✓" : toArabicDigits(Math.round(+st.pct)) + "٪"); }
@@ -2938,21 +2944,19 @@ function goMushafPageInput(){
   openMushaf(clampPage(v));
 }
 function openMushafBookmark(){
-  const list = getMushafMarks();
-  if (!list.length) { alertSoft("لم تضع علامة بعد. افتح المصحف واضغط 🔖 لوضع علامة على الصفحة."); return; }
-  if (list.length === 1 && !list[0].name) { openMushaf(list[0].p); return; }
-  openMarksSheet();
+  openMarksSheet("read");
 }
 function markTitle(m){ return m.name || "علامة · صفحة " + toArabicDigits(m.p); }
 /* 🔖 قائمة العلامات: لون واسم وملاحظة لكل علامة */
-function openMarksSheet(){
-  const list = getMushafMarks();
+function openMarksSheet(ctx){
   const readerOpen = !document.getElementById("mushafReader")?.classList.contains("hidden");
+  if (!MARK_CTX[ctx]) ctx = readerOpen ? mushafCtx : "read";
+  const list = marksOf(ctx);
   const wrap = document.createElement("div");
   wrap.className = "marks-list";
   if (!list.length) {
     const p0 = document.createElement("p"); p0.className = "tf-range";
-    p0.textContent = "لا توجد علامات بعد. افتح المصحف واضغط زر العلامة لإضافة علامة على الصفحة.";
+    p0.textContent = "لا توجد علامات في قسم " + MARK_CTX[ctx] + " بعد. افتح المصحف من هذا القسم، واضغط زر العلامة لإضافة علامة على الصفحة.";
     wrap.appendChild(p0);
   }
   list.forEach(m => {
@@ -2967,27 +2971,26 @@ function openMarksSheet(){
     if (m.note) { const n = document.createElement("span"); n.className = "bm-note"; n.textContent = m.note; info.appendChild(n); }
     info.onclick = () => openMarkForm(m.p);
     const go = document.createElement("button"); go.type = "button"; go.className = "bm-go"; go.textContent = "انتقال ◀";
-    go.onclick = () => { closeSheet(); if (readerOpen) showMushafPage(m.p); else openMushaf(m.p); };
+    go.onclick = () => { closeSheet(); if (readerOpen) showMushafPage(m.p); else openMushaf(m.p, ctx); };
     row.append(dot, info, go);
     wrap.appendChild(row);
   });
-  if (readerOpen) {
+  if (readerOpen && ctx === mushafCtx) {
     const add = document.createElement("button"); add.type = "button"; add.className = "bm-add";
     const has = list.some(x => x.p === mushafPage);
     add.textContent = has ? "✏️ تعديل علامة هذه الصفحة" : "＋ علامة على هذه الصفحة";
     add.onclick = () => openMarkForm(mushafPage);
     wrap.appendChild(add);
   }
-  openSheet("🔖 علاماتي", wrap);
+  openSheet("🔖 علامات " + MARK_CTX[ctx], wrap);
 }
 /* إضافة علامة أو تعديلها: اللون، والاسم (كتابة حرة، والأسماء الجاهزة اختيارية)، وملاحظة */
 function openMarkForm(p){
-  const list = getMushafMarks(), cur = list.find(x => x.p === p);
+  const ctx = mushafCtx, list = marksOf(ctx), cur = list.find(x => x.p === p);
   let color = cur ? cur.c : MARK_COLORS[list.length % MARK_COLORS.length];
   const wrap = document.createElement("div"); wrap.className = "bm-form";
   wrap.innerHTML = `<label>اللون</label><div class="bm-cols"></div>
     <label for="bmName">اسم العلامة</label><input id="bmName" type="text" maxlength="40" placeholder="اكتب اسمًا للعلامة (اختياري)">
-    <div class="bm-chips"></div>
     <label for="bmNote">ملاحظة (اختيارية)</label><input id="bmNote" type="text" maxlength="80" placeholder="مثل: أراجع من أول السورة">
     <div class="sheet-actions"><button type="button" class="primary bm-save">حفظ العلامة</button>${cur ? '<button type="button" class="bm-del">🗑️ حذف العلامة</button>' : ""}</div>`;
   const cols = wrap.querySelector(".bm-cols");
@@ -3000,12 +3003,10 @@ function openMarkForm(p){
   });
   const name = wrap.querySelector("#bmName"), note = wrap.querySelector("#bmNote");
   name.value = cur ? cur.name : ""; note.value = cur ? cur.note : "";
-  const chips = wrap.querySelector(".bm-chips");
-  MARK_NAMES.forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { name.value = t; }; chips.appendChild(b); });
   wrap.querySelector(".bm-save").onclick = () => {
-    let l = getMushafMarks().filter(x => x.p !== p);
-    l.unshift({ p, name: name.value.trim(), note: note.value.trim(), c: color, t: cur ? cur.t : Date.now() });
-    if (l.length > 30) l = l.slice(0, 30);
+    let l = getMushafMarks().filter(x => !(x.p === p && x.ctx === ctx));
+    l.unshift({ p, name: name.value.trim(), note: note.value.trim(), c: color, ctx, t: cur ? cur.t : Date.now() });
+    if (l.length > 90) l = l.slice(0, 90);
     saveMushafMarks(l);
     showToast(cur ? "حُفظت العلامة" : "🔖 وُضعت علامة على صفحة " + toArabicDigits(p));
     document.getElementById("mrMarkBtn")?.classList.toggle("on", isMushafMarked(mushafPage));
@@ -3014,20 +3015,25 @@ function openMarkForm(p){
   };
   const del = wrap.querySelector(".bm-del");
   if (del) del.onclick = () => {
-    saveMushafMarks(getMushafMarks().filter(x => x.p !== p));
+    saveMushafMarks(getMushafMarks().filter(x => !(x.p === p && x.ctx === ctx)));
     showToast("أُزيلت العلامة");
     document.getElementById("mrMarkBtn")?.classList.toggle("on", isMushafMarked(mushafPage));
     try { renderMushafHome(); } catch (e) {}
     openMarksSheet();
   };
-  openSheet((cur ? "✏️ تعديل العلامة" : "＋ علامة جديدة") + " · صفحة " + toArabicDigits(p), wrap);
+  openSheet((cur ? "✏️ تعديل علامة " : "＋ علامة جديدة في ") + MARK_CTX[ctx] + " · صفحة " + toArabicDigits(p), wrap);
 }
 function alertSoft(msg){
   if (typeof showToast === "function") showToast(msg);
 }
 
 /* ---------- القارئ ---------- */
-function openMushaf(p){
+function openMushaf(p, ctx){
+  const r = document.getElementById("mushafReader"), readerOpen = r && !r.classList.contains("hidden");
+  // أزرار قسم الحفظ أو التدبّر تفتح المصحف بعلامات ذلك القسم، وغيرها بعلامات القراءة
+  ctx = ctx || pendingCtx; pendingCtx = null;
+  if (ctx) setMushafCtx(ctx);
+  else if (!readerOpen) setMushafCtx("read");
   location.hash = "mushaf-" + clampPage(p);
 }
 
@@ -3516,7 +3522,7 @@ function mushafRangePreview(v){
 
 function toggleMushafBookmark(){
   // زر العلامة في المصحف: قائمة العلامات، وإن لم توجد علامات فإضافة علامة مباشرة
-  if (!getMushafMarks().length) openMarkForm(mushafPage); else openMarksSheet();
+  if (!marksOf(mushafCtx).length) openMarkForm(mushafPage); else openMarksSheet(mushafCtx);
 }
 
 /* 🧭 الانتقال السريع داخل المصحف: سورة أو جزء أو صفحة */
@@ -3542,9 +3548,9 @@ function openMushafJump(){
   nb.onclick = () => toggleNightRead();
   wrap.appendChild(nb);
   setTimeout(applyNightRead, 0);
-  if (getMushafMarks().length) {
-    const mb = document.createElement("button"); mb.className = "mini-btn"; mb.textContent = "🔖 العلامات (" + getMushafMarks().length + ")";
-    mb.onclick = openMarksSheet; wrap.appendChild(mb);
+  if (marksOf(mushafCtx).length) {
+    const mb = document.createElement("button"); mb.className = "mini-btn"; mb.textContent = "🔖 علامات " + MARK_CTX[mushafCtx] + " (" + marksOf(mushafCtx).length + ")";
+    mb.onclick = () => openMarksSheet(mushafCtx); wrap.appendChild(mb);
   }
   openSheet("الانتقال والعرض", wrap);
 }
@@ -5048,6 +5054,7 @@ async function tadBookSaveFile(){
   showToast("تم حفظ الدفتر في ملف على جهازك");
 }
 function tadBookOpen(k){
+  pendingCtx = "tad";
   const w = tadNoteWhere(k); if (!w) return;
   closeSheet();
   if (w.page) openMushaf(w.page); else openMushafAtAyah(w.s, w.a);
@@ -5186,16 +5193,19 @@ async function tadFirst(){
   return [s, a, recite.index[s * 1000 + a]];
 }
 async function tadTafsir(){
+  pendingCtx = "tad";
   const t = getTad(); if (!t) return;
   if (tadPageUnit(t.unit)) { const [, , p] = await tadFirst(); openMushaf(p); setTimeout(openPageTafsir, 700); return; }
   const [s, a] = await tadFirst(); openTafsir(s, a);
 }
 async function tadOpenMushaf(){
+  pendingCtx = "tad";
   const t = getTad(); if (!t) return;
   const [s, a, p] = await tadFirst();
   if (tadPageUnit(t.unit)) openMushaf(p); else openMushafAtAyah(s, a);
 }
 async function tadListen(){
+  pendingCtx = "tad";
   unlockReciteAudio();
   const t = getTad(); if (!t) return;
   const [s, a, p] = await tadFirst();
@@ -5516,9 +5526,10 @@ function hifzRangeOf(kind){
   const [s2, a2] = HZA[seq[r[1] - 1]];
   return { s, a, s2, a2 };
 }
-function hifzOpen(kind){ const r = hifzRangeOf(kind); if (r) openMushafAtAyah(r.s, r.a); }
+function hifzOpen(kind){ const r = hifzRangeOf(kind); if (r) { pendingCtx = "hifz"; openMushafAtAyah(r.s, r.a); } }
 function hifzTafsir(){ const r = hifzRangeOf("new"); if (r) openTafsir(r.s, r.a); }
 async function hifzListen(kind){
+  pendingCtx = "hifz";
   unlockReciteAudio();
   const r = hifzRangeOf(kind); if (!r) return;
   openMushafAtAyah(r.s, r.a);
@@ -6560,7 +6571,7 @@ function renderResumeCard(){
   if (!c) return;
   const k = typeof getKhatma === "function" ? getKhatma() : null;
   const kOn = k && !st_done(k);
-  const marks = typeof getMushafMarks === "function" ? getMushafMarks() : [];
+  const marks = typeof marksOf === "function" ? marksOf("read") : [];
   const kb = document.getElementById("resumeKhatma");
   if (!kOn && !marks.length) { c.classList.add("hidden"); syncSmartResume(); return; }
   let target;
@@ -6580,7 +6591,7 @@ function renderResumeCard(){
     document.getElementById("resumeInfo").textContent = "العلامة" + (m.name ? " «" + m.name + "»" : "") + ": سورة " + surahOfPage(target).n + " · صفحة " + target;
     if (kb) kb.classList.add("hidden");
   }
-  c.onclick = () => openMushaf(target);
+  c.onclick = () => openMushaf(target, "read");
   c.classList.remove("hidden");
   syncSmartResume();
 }
