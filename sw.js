@@ -1,5 +1,5 @@
 // ✅ غيّر رقم الإصدار عند كل تحديث لـ index.html ليصل التحديث للمستخدمين
-const CACHE_NAME = 'quran-app-cache-v191';
+const CACHE_NAME = 'quran-app-cache-v192';
 // 📖 صفحات المصحف في ذاكرة مستقلة لا تُحذف عند تحديث التطبيق
 const MUSHAF_CACHE = 'quran-app-mushaf-v1';
 // 📗 صحيح البخاري: كل كتاب يُحفظ عند أول فتح (غيّر الرقم إذا تغيّرت ملفاته)
