@@ -2998,6 +2998,7 @@ function showMushafReader(p){
 
 function closeMushaf(){
   if (recite.active) stopRecite();
+  try { cancelAyahPick(); } catch (e) {}
   const r = document.getElementById("mushafReader");
   if (r) r.classList.add("hidden");
   document.body.classList.remove("mushaf-open");
@@ -3081,6 +3082,80 @@ function showMushafPage(p, fromRecite){
   });
 }
 
+
+/* =========================================================
+   👆 الضغط على آية: الاستماع منها، تحديد آيات للاستماع والتكرار، التفسير، النسخ
+   ========================================================= */
+const ayahSel = { s: 0, from: 0, picking: false, menu: false };
+let tapTimer = null;
+async function onAyahTap(x, y){
+  try { await loadAyatData(); buildAyatIndex(); } catch (e) { if (mushafMode() !== "text") return false; }
+  const hit = ayahAtPoint(x, y);
+  if (!hit) return false;
+  const [s, a] = hit;
+  if (ayahSel.picking) {
+    if (s !== ayahSel.s) { showToast(tr("اختر آية من السورة نفسها")); return true; }
+    ayahSel.picking = false; showSelHint(false);
+    const from = Math.min(ayahSel.from, a), to = Math.max(ayahSel.from, a);
+    clearHighlight();
+    for (let k = from; k <= to; k++) highlightAyah(s, k, true);
+    ayahSel.menu = true;
+    openRepeatSheet(s, from, to);
+    return true;
+  }
+  if (recite.active) return false;
+  highlightAyah(s, a);
+  openAyahMenu(s, a);
+  return true;
+}
+function openAyahMenu(s, a){
+  const name = quranSurahs[s - 1].n;
+  openSheet("سورة " + name + " · الآية " + a, `<div class="opt-grid one ayah-menu">
+    <button class="opt" onclick="ayahMenuPlay(${s},${a})">🎧 الاستماع من هذه الآية</button>
+    <button class="opt" onclick="ayahMenuPick(${s},${a})">🎯 تحديد آيات للاستماع والتكرار</button>
+    <button class="opt" onclick="ayahSel.menu=false;closeSheet();openTafsir(${s},${a})">📘 التفسير</button>
+    <button class="opt" onclick="ayahMenuCopy(${s},${a})">📋 نسخ الآية</button>
+  </div>`);
+  ayahSel.menu = true;
+}
+async function ayahMenuPlay(s, a){
+  unlockReciteAudio();
+  ayahSel.menu = false; closeSheet();
+  if (!recite.active) {
+    try { await loadAyatData(); } catch (e) { return; }
+    buildAyatIndex(); recite.active = true;
+  }
+  playAyah(s, a, true);
+}
+function ayahMenuPick(s, a){
+  ayahSel.menu = false; closeSheet();
+  Object.assign(ayahSel, { s, from: a, picking: true });
+  highlightAyah(s, a);
+  showSelHint(true);
+}
+function showSelHint(on){
+  let h = document.getElementById("selHint");
+  if (!on) { h?.remove(); return; }
+  if (!h) {
+    h = document.createElement("div");
+    h.id = "selHint"; h.className = "sel-hint"; h.setAttribute("role", "status");
+    h.innerHTML = `<span>${tr("اضغط على آخر آية تريدها في المقطع")}</span><button type="button" onclick="cancelAyahPick()">${tr("إلغاء")}</button>`;
+    document.getElementById("mushafReader")?.appendChild(h);
+  }
+}
+function cancelAyahPick(){
+  ayahSel.picking = false; showSelHint(false);
+  if (!recite.active) clearHighlight();
+}
+async function ayahMenuCopy(s, a){
+  try { if (!self.QURAN_TEXT) await loadScriptOnce("js/quran-text.js"); } catch (e) {}
+  const row = self.QURAN_TEXT && self.QURAN_TEXT.find(x => x[0] === s && x[1] === a);
+  if (!row) { showToast(tr("تعذّر نسخ الآية")); return; }
+  const txt = "﴿" + row[2] + "﴾ [" + quranSurahs[s - 1].n + ": " + a + "]";
+  try { await navigator.clipboard.writeText(txt); showToast(tr("نُسخت الآية")); }
+  catch (e) { showToast(tr("تعذّر نسخ الآية")); }
+  closeSheet();
+}
 
 /* =========================================================
    📝 المصحف المكتوب: خط مجمع الملك فهد (QPC V1، طبعة 1405) وترتيب أسطر QUL
@@ -3282,7 +3357,7 @@ function toggleMushafZoom(){
     // 🔍 لمسة مزدوجة: تكبير/تصغير حول موضع اللمس
     const now = Date.now();
     if (now - lastTap.t < 350 && Math.abs(e.clientX - lastTap.x) < 40 && Math.abs(e.clientY - lastTap.y) < 40) {
-      lastTap.t = 0;
+      lastTap.t = 0; clearTimeout(tapTimer);
       const img = document.getElementById("mrPage");
       const rc = img ? img.getBoundingClientRect() : null;
       const fx = rc ? (e.clientX - rc.left) / rc.width : .5, fy = rc ? (e.clientY - rc.top) / rc.height : .5;
@@ -3296,11 +3371,17 @@ function toggleMushafZoom(){
       return;
     }
     lastTap = { t: now, x: e.clientX, y: e.clientY, bars: r.classList.contains("bars-hidden") };
-    if (recite.active) {
+    if (recite.active && !ayahSel.picking) {
       const hit = ayahAtPoint(e.clientX, e.clientY);
       if (hit) { playAyah(hit[0], hit[1], true); return; }
     }
-    if (r.classList.contains("zoomed")) r.classList.toggle("bars-hidden");
+    // ضغطة واحدة على آية: قائمة الآية (ننتظر قليلًا حتى لا تتعارض مع اللمسة المزدوجة للتكبير)
+    const x = e.clientX, y = e.clientY;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(async () => {
+      const used = await onAyahTap(x, y);
+      if (!used && r.classList.contains("zoomed")) r.classList.toggle("bars-hidden");
+    }, 300);
   });
   document.addEventListener("keydown", e => {
     const r = document.getElementById("mushafReader");
@@ -3629,12 +3710,16 @@ function bandRectSvg(b, cls){
   return `<rect x="${b.x.toFixed(1)}" y="${(b.cy - b.h / 2).toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" rx="6" ry="6"${cls ? ` class="${cls}"` : ""} transform="rotate(${b.ang.toFixed(3)} ${b.cx.toFixed(1)} ${b.cy.toFixed(1)})"/>`;
 }
 
-function highlightAyah(s, a){
-  clearHighlight();
+function highlightAyah(s, a, keep){
+  if (!keep) clearHighlight();
   if (mushafMode() === "text") { highlightTxtAyah(s, a); return; }
   const item = findAyahOnPage(mushafPage, s, a);
   const svg = document.getElementById("mrHl");
   if (!item || !svg) return;
+  if (keep) {   // تظليل إضافي (تحديد عدة آيات) دون تحريك الصفحة
+    ayahBands(mushafPage, item[2]).forEach(b => svg.insertAdjacentHTML("beforeend", bandRectSvg(b, "hl-in")));
+    return;
+  }
   let top = Infinity, bottom = -Infinity;
   // تظليل مستقيم: شريط واحد لكل سطر يتبع ميل السطر في الصفحة المصوّرة
   ayahBands(mushafPage, item[2]).forEach(b => {
@@ -3933,6 +4018,7 @@ function openMoreSheet(){
 }
 function closeSheet(){
   document.getElementById("sheet")?.classList.add("hidden");
+  if (ayahSel.menu) { ayahSel.menu = false; if (!recite.active && !ayahSel.picking) clearHighlight(); }
   if (tafsirState.open) { tafsirState.open = false; if (!recite.active) clearHighlight(); else if (recite.phase === "ayah") highlightAyah(recite.s, recite.a); }
 }
 function escHtml(t){ return String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
@@ -4180,11 +4266,12 @@ function clearReciteTimer(){
    🔁 التكرار والحفظ
    ========================================================= */
 const reciteRange = { on:false, s:0, from:0, to:0, times:3, each:1, loop:1, eachDone:1 };
-function openRepeatSheet(){
-  const s = recite.s || surahOfPage(mushafPage) && quranSurahs.indexOf(surahOfPage(mushafPage)) + 1;
-  const a = recite.a || 1;
+function openRepeatSheet(S, F, T){
+  const s = S || recite.s || surahOfPage(mushafPage) && quranSurahs.indexOf(surahOfPage(mushafPage)) + 1;
+  const a = F || recite.a || 1;
   const max = (recite.counts && recite.counts[s]) || 286;
-  const to = Math.min(max, a + 4);
+  const to = T || Math.min(max, a + 4);
+  const pick = !!F;
   const sel = (id, from, toN, val) => `<select id="${id}">${Array.from({ length: toN - from + 1 }, (_, i) => from + i).map(n => `<option value="${n}" ${n === val ? "selected" : ""}>${n}</option>`).join("")}</select>`;
   openSheet("🔁 التكرار والحفظ", `
     <div class="opt-grid one">
@@ -4192,8 +4279,8 @@ function openRepeatSheet(){
     </div>
     <h4 class="rp-h">تكرار مقطع للحفظ · سورة ${quranSurahs[s - 1].n}</h4>
     <div class="rp-grid">
-      <label>من الآية ${sel("rpFrom", 1, max, reciteRange.on && reciteRange.s === s ? reciteRange.from : a)}</label>
-      <label>إلى الآية ${sel("rpTo", 1, max, reciteRange.on && reciteRange.s === s ? reciteRange.to : to)}</label>
+      <label>من الآية ${sel("rpFrom", 1, max, !pick && reciteRange.on && reciteRange.s === s ? reciteRange.from : a)}</label>
+      <label>إلى الآية ${sel("rpTo", 1, max, !pick && reciteRange.on && reciteRange.s === s ? reciteRange.to : to)}</label>
       <label>تكرار المقطع ${sel("rpTimes", 1, 20, reciteRange.times)} مرات</label>
       <label>تكرار كل آية ${sel("rpEach", 1, 10, reciteRange.each)} مرات</label>
     </div>
