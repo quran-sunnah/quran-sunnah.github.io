@@ -2830,6 +2830,7 @@ function toggleQuranPanel(key, keep){
 function updateQuranTiles(){
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   [["hifz", "ctxMarksHifz"], ["tad", "ctxMarksTad"]].forEach(([c, id]) => { const n = marksOf(c).length; set(id, n ? "(" + toArabicDigits(n) + ")" : ""); });
+  recPages().then(l => set("recCount", l.length ? "(" + toArabicDigits(l.length) + ")" : ""));
   const k = getKhatma();
   if (!k) set("qtKhatmaInfo", "ابدأ");
   else { const st = khatmaStatus(k); set("qtKhatmaInfo", st.done ? "تمّت ✓" : toArabicDigits(Math.round(+st.pct)) + "٪"); }
@@ -3217,6 +3218,8 @@ async function hifzRecToggle(){
     const blob = new Blob(rec.chunks, { type: mr.mimeType || "audio/webm" });
     if (blob.size < 500) return;
     try { const c = await caches.open(REC_CACHE); await c.put(recKey(rec.page), new Response(blob, { headers: { "Content-Type": blob.type } })); } catch (e) {}
+    const meta = recMeta(); meta[rec.page] = { t: Date.now(), d: Math.round((Date.now() - rec.t0) / 1000) }; saveRecMeta(meta);
+    try { updateQuranTiles(); } catch (e) {}
     refreshRecBtn();
     if (hifz.on) openRecSheet(rec.page, blob);
   };
@@ -3262,10 +3265,58 @@ async function openRecSheet(p, blob){
   };
   wrap.querySelector('[data-a="again"]').onclick = () => { closeSheet(); hifzHideAll(); hifzRecToggle(); };
   wrap.querySelector('[data-a="del"]').onclick = async () => {
-    try { await (await caches.open(REC_CACHE)).delete(recKey(p)); } catch (e) {}
+    await deleteRec(p);
     closeSheet(); refreshRecBtn(); showToast(tr("حُذف التسجيل"));
   };
   openSheet(tr("🎙 تسميعك") + " · " + tr("صفحة") + " " + toArabicDigits(p), wrap);
+}
+/* 🎙 «تسجيلاتي»: كل تسجيلات التسميع المحفوظة على الجهاز */
+function recMeta(){ const m = lsJSON("recMeta", {}, isObj); return m || {}; }
+function saveRecMeta(m){ try { localStorage.setItem("recMeta", JSON.stringify(m)); } catch (e) {} }
+async function recPages(){
+  try { return (await (await caches.open(REC_CACHE)).keys()).map(r => +(/rec\/p(\d+)$/.exec(r.url) || [])[1]).filter(Boolean); } catch (e) { return []; }
+}
+async function deleteRec(p){
+  try { await (await caches.open(REC_CACHE)).delete(recKey(p)); } catch (e) {}
+  const m = recMeta(); delete m[p]; saveRecMeta(m);
+  try { updateQuranTiles(); } catch (e) {}
+}
+let recListAudio = null;
+async function openRecList(){
+  const pages = await recPages(), meta = recMeta();
+  pages.sort((a, b) => ((meta[b] || {}).t || 0) - ((meta[a] || {}).t || 0));
+  const wrap = document.createElement("div"); wrap.className = "rec-list";
+  if (!pages.length) {
+    wrap.innerHTML = `<p class="tf-range">${tr("لا توجد تسجيلات بعد. افتح المصحف، وشغّل وضع الحفظ، ثم اضغط «تسجيل» وسمّع من حفظك.")}</p>`;
+  }
+  pages.forEach(p => {
+    const m = meta[p] || {};
+    const row = document.createElement("div"); row.className = "bm-row rec-row";
+    const play = document.createElement("button"); play.type = "button"; play.className = "rec-play"; play.textContent = "▶"; play.setAttribute("aria-label", tr("تشغيل التسجيل"));
+    const info = document.createElement("div"); info.className = "bm-info";
+    info.innerHTML = "<b></b><small></small>";
+    info.querySelector("b").textContent = "سورة " + surahOfPage(p).n + " · صفحة " + toArabicDigits(p);
+    const when = m.t ? new Date(m.t).toLocaleDateString(currentLang() === "en" ? "en-GB" : "ar-SA-u-ca-gregory-nu-arab", { day: "numeric", month: "long" }) : "";
+    const dur = m.d ? "\u2066" + toArabicDigits(Math.floor(m.d / 60)) + ":" + toArabicDigits(String(m.d % 60).padStart(2, "0")) + "\u2069" : "";
+    info.querySelector("small").textContent = [when, dur].filter(Boolean).join(" · ");
+    const go = document.createElement("button"); go.type = "button"; go.className = "bm-go"; go.textContent = tr("فتح الصفحة");
+    go.onclick = () => { closeSheet(); openMushaf(p, "hifz"); setTimeout(() => { try { toggleHifz(true); } catch (e) {} }, 700); };
+    const del = document.createElement("button"); del.type = "button"; del.className = "rec-del"; del.textContent = "🗑️"; del.setAttribute("aria-label", tr("حذف التسجيل"));
+    del.onclick = async () => { if (recListAudio) recListAudio.pause(); await deleteRec(p); showToast(tr("حُذف التسجيل")); openRecList(); };
+    play.onclick = async () => {
+      if (recListAudio && recListAudio._p === p && !recListAudio.paused) { recListAudio.pause(); play.textContent = "▶"; return; }
+      if (recListAudio) { recListAudio.pause(); wrap.querySelectorAll(".rec-play").forEach(b => b.textContent = "▶"); }
+      try {
+        const r = await (await caches.open(REC_CACHE)).match(recKey(p)); if (!r) return;
+        recListAudio = new Audio(URL.createObjectURL(await r.blob())); recListAudio._p = p;
+        recListAudio.onended = () => { play.textContent = "▶"; };
+        await recListAudio.play(); play.textContent = "⏸";
+      } catch (e) { showToast(tr("تعذّر تشغيل التسجيل")); }
+    };
+    row.append(play, info, go, del);
+    wrap.appendChild(row);
+  });
+  openSheet(tr("🎙 تسجيلاتي"), wrap);
 }
 function hifzRevealNext(){
   const ay = [...document.querySelectorAll("#mrTxt .ay")].find(a => a.querySelector(".w:not(.m):not(.shown)"));
@@ -4333,6 +4384,7 @@ function openMoreSheet(){
 }
 function closeSheet(){
   document.getElementById("sheet")?.classList.add("hidden");
+  if (typeof recListAudio !== "undefined" && recListAudio) { try { recListAudio.pause(); } catch (e) {} }
   if (ayahSel.menu) { ayahSel.menu = false; if (!recite.active && !ayahSel.picking) clearHighlight(); }
   if (tafsirState.open) { tafsirState.open = false; if (!recite.active) clearHighlight(); else if (recite.phase === "ayah") highlightAyah(recite.s, recite.a); }
 }
