@@ -7593,7 +7593,7 @@ function dailyThemeOf(day, H0){
   if (wd === 5) return { kind: "sec", id: "jumuah", k: Math.floor(day / 7) };
   if (H && H.m === 12 && H.d <= 13) return { kind: "sec", id: "hajj", k: day };
   if (!H) return null;
-  if (H.m === 8 && H.d === 29) return { kind: "ref", ref: "البخاري (1914)" };
+  if (H.m === 8 && (H.d === 28 || H.d === 29)) return { kind: "ref", ref: "البخاري (1914)" };
   // v209: صيام النبي ﷺ في شعبان: أول الشهر وكل اثنين وخميس منه
   if (H.m === 8 && (H.d === 1 || wd === 1 || wd === 4)) return { kind: "pool", refs: ["البخاري (1969)", "البخاري (1970)"], k: H.d };
   if (H.m === 10 && H.d === 2) return { kind: "ref", ref: "(1164)" };
