@@ -2463,7 +2463,7 @@ function renderPlaceLine(p){
   const en = currentLang() === "en", L = (a, e) => en ? e : a;
   el.innerHTML = "";
   const nm = document.createElement("span"); nm.className = "pl-name";
-  nm.textContent = "📍 " + (p ? placeName(p) : L("لم تُحدَّد مدينة", "No city selected"));
+  nm.textContent = (p ? placeName(p) : L("لم تُحدَّد مدينة", "No city selected"));
   const ch = document.createElement("span"); ch.className = "pl-change"; ch.textContent = L("تغيير", "Change");
   el.append(nm, ch);
   const note = document.getElementById("placeNote");
@@ -2526,7 +2526,7 @@ function openPlaceSheet(){
     '<div class="hisn-search"><input type="search" class="pl-q" autocomplete="off"></div>' +
     '<div class="pl-list" role="list"></div><p class="pl-hint"></p>';
   const gps = w.querySelector(".pl-gps"), q = w.querySelector(".pl-q"), list = w.querySelector(".pl-list"), hint = w.querySelector(".pl-hint");
-  gps.textContent = "📍 " + L("استخدام موقعي", "Use my location");
+  gps.textContent = L("استخدام موقعي", "Use my location");
   q.placeholder = L("ابحث عن مدينتك", "Search for your city");
   q.setAttribute("aria-label", q.placeholder);
   hint.textContent = L("يُطلب إذن الموقع مرة واحدة عند الضغط على «استخدام موقعي» فقط.", "Location permission is requested only when you tap “Use my location”.");
@@ -2553,7 +2553,7 @@ function openPlaceSheet(){
 function useMyLocation(){
   const en = currentLang() === "en", L = (a, e) => en ? e : a;
   if (!navigator.geolocation) { alertSoft(L("جهازك لا يدعم تحديد الموقع", "Your device does not support location")); return; }
-  const btn = document.querySelector(".pl-gps"); if (btn) { btn.disabled = true; btn.textContent = "📍 " + L("جارٍ تحديد موقعك…", "Locating…"); }
+  const btn = document.querySelector(".pl-gps"); if (btn) { btn.disabled = true; btn.textContent = L("جارٍ تحديد موقعك…", "Locating…"); }
   navigator.geolocation.getCurrentPosition(pos => {
     const lat = pos.coords.latitude, lon = pos.coords.longitude;
     const done = () => {
@@ -2564,7 +2564,7 @@ function useMyLocation(){
     };
     loadScriptOnce("js/cities.js").then(done, done);
   }, () => {
-    if (btn) { btn.disabled = false; btn.textContent = "📍 " + L("استخدام موقعي", "Use my location"); }
+    if (btn) { btn.disabled = false; btn.textContent = L("استخدام موقعي", "Use my location"); }
     alertSoft(L("لم يُسمح بتحديد الموقع — يمكنك البحث عن مدينتك بدلًا من ذلك", "Location was not allowed — you can search for your city instead"));
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60 * 1000 });
 }
@@ -2618,7 +2618,7 @@ function setPrayerOpt(key, v){
   try { if (v === "auto") localStorage.removeItem(key); else localStorage.setItem(key, v); } catch (e) {}
   afterPlaceChange();
 }
-function loadCachedPrayerTimes(msg = "📴 تم عرض آخر مواقيت محفوظة") {
+function loadCachedPrayerTimes(msg = "تم عرض آخر مواقيت محفوظة") {
   const status = document.getElementById("locationStatus");
   const cached = localStorage.getItem("lastPrayerTimes");
 
@@ -2626,7 +2626,7 @@ function loadCachedPrayerTimes(msg = "📴 تم عرض آخر مواقيت مح�
     showPrayerTimes(JSON.parse(cached));
     status.textContent = msg;
   } else {
-    status.textContent = "⚠️ لا توجد مواقيت صلاة محفوظة";
+    status.textContent = "لا توجد مواقيت صلاة محفوظة";
   }
 }
 
@@ -2661,8 +2661,8 @@ function startPrayerCountdown(prayers) {
     const diff = next.time - new Date();
 
     if (diff <= 0) {
-      box.textContent = `🕌 حان وقت صلاة ${next.name}`;
-      showToast(`🕌 حان وقت صلاة ${next.name}`);
+      box.textContent = `حان وقت صلاة ${next.name}`;
+      showToast(`حان وقت صلاة ${next.name}`);
       clearInterval(prayerTimer);
       // ✅ بعد دقيقة يبدأ العد للصلاة التي تليها
       setTimeout(() => startPrayerCountdown(prayers), 60000);
@@ -2673,8 +2673,14 @@ function startPrayerCountdown(prayers) {
     const m = Math.floor((diff % 3600000) / 60000);
     const s = Math.floor((diff % 60000) / 1000);
 
-    box.textContent =
-      `🕰️ الصلاة القادمة: ${next.name}\n⏳ بعد: ${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    // سطران منفصلان حتى تظهر الأيقونة الخطية في أول كل سطر (لا إيموجي ملوّن)
+    const en = currentLang() === "en", left = `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    const l1 = en ? `Next prayer: ${PRAYER_EN[next.name] || next.name}` : `الصلاة القادمة: ${next.name}`;
+    const l2 = en ? `In: ${left}` : `بعد: ${left}`;
+    let a = box.querySelector(".np-1"), b = box.querySelector(".np-2");
+    if (!a || !b) { box.textContent = ""; a = document.createElement("div"); a.className = "np-1"; b = document.createElement("div"); b.className = "np-2"; box.append(a, b); }
+    if (a.dataset.t !== l1) { a.dataset.t = l1; a.textContent = l1; }
+    b.textContent = l2;
   }, 1000);
 }
 function getNextPrayer(prayers) {
@@ -7522,7 +7528,7 @@ function renderQibla(){
   if (!loc) {
     qiblaState.bearing = null;
     if (info) info.textContent = "اختر مدينتك أو استخدم موقعك لمعرفة اتجاه القبلة.";
-    if (btn) { btn.textContent = "📍 اختر مدينتك"; btn.onclick = qiblaLocate; }
+    if (btn) { btn.textContent = "اختر مدينتك"; btn.onclick = qiblaLocate; }
     drawQibla();
     return;
   }
@@ -7530,7 +7536,7 @@ function renderQibla(){
   try { const d = new Date(); const dec = magDeclination(loc.lat, loc.lon, d.getFullYear() + d.getMonth() / 12); qiblaState.decl = isFinite(dec) ? dec : 0; } catch (e) { qiblaState.decl = 0; }
   if (info) info.textContent = "القبلة على بُعد " + Math.round(qiblaState.bearing) + "° من الشمال باتجاه عقارب الساعة";
   if (btn) {
-    btn.textContent = qiblaState.on ? "⏹ إيقاف البوصلة" : "🧭 تشغيل البوصلة";
+    btn.textContent = qiblaState.on ? "إيقاف البوصلة" : "تشغيل البوصلة";
     btn.onclick = qiblaState.on ? stopQiblaCompass : startQiblaCompass;
   }
   drawQibla();
@@ -7548,7 +7554,7 @@ function drawQibla(){
   if (h != null && qiblaState.bearing != null) {
     const diff = Math.abs(((qiblaState.bearing - h) + 540) % 360 - 180);
     aligned = diff <= 5;
-    if (st) st.textContent = aligned ? "✅ أنت متّجه إلى القبلة" : "أدِر الجوال حتى يشير السهم إلى الأعلى (" + Math.round(diff) + "°)";
+    if (st) st.textContent = aligned ? "أنت متّجه إلى القبلة" : "أدِر الجوال حتى يشير السهم إلى الأعلى (" + Math.round(diff) + "°)";
   } else if (st) st.textContent = qiblaState.bearing == null ? "" : (qiblaState.on ? "حرّك الجوال على شكل ٨ لمعايرة البوصلة…" : "ضع الجوال مستويًا ثم شغّل البوصلة، أو استخدم الدرجة أعلاه مع بوصلة أخرى.");
   document.getElementById("qiblaBox")?.classList.toggle("aligned", aligned);
   if (aligned && !qiblaState.aligned && navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
