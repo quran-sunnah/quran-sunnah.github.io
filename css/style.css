@@ -2795,7 +2795,7 @@ body.night .mx-item{ border-color:rgba(255,255,255,.12); }
 .zp-item .zp-en{ display:block; margin-top:4px; font-size:13px; line-height:1.5; opacity:.7; text-align:left; }
 body.tsb-mode .hdr-tsb{ justify-content:flex-end; }
 .hdr-tsb .tsb-title{ margin-inline-end:auto; display:inline-flex; color:var(--primary); }
-.hdr-tsb .tsb-title .ui-ic{ width:26px; height:26px; }
+.hdr-tsb .tsb-title .ui-ic{ width:22px; height:22px; opacity:.85; }
 body.night .hdr-tsb .tsb-title{ color:#5eead4; }
 #tasbeeh .tsb-zcard #zikrText{ display:flex !important; flex-direction:column; justify-content:safe center; }
 
@@ -2803,3 +2803,13 @@ body.night .hdr-tsb .tsb-title{ color:#5eead4; }
 .dashboard .home-tile, .hisn-tile, .bk-grid .bk-tile{ border-right:1px solid rgba(0,0,0,.06) !important; border-left:1px solid rgba(0,0,0,.06) !important; border-inline-start-width:1px !important; border-inline-start-color:rgba(0,0,0,.06) !important; }
 .occ-card{ border-right:1px solid rgba(0,0,0,.06) !important; border-inline-start:1px solid rgba(0,0,0,.06) !important; }
 body.night .dashboard .home-tile, body.night .hisn-tile, body.night .bk-grid .bk-tile, body.night .occ-card{ border-color:rgba(255,255,255,.08) !important; }
+/* 🌱 شريط ورد التدبّر داخل المصحف */
+.tad-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; margin:0 8px 6px; border-radius:14px; background:rgba(15,118,110,.08); border:1px solid rgba(15,118,110,.25); font:600 14px 'IBM Plex Arabic',sans-serif; }
+.tad-bar .tb-l{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tad-bar .tb-done{ flex:0 0 auto; margin:0; padding:8px 14px; min-height:40px; border-radius:12px; border:0; background:var(--primary); color:#fff; font:700 14px 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+.tad-bar.after{ background:#fef3c7; border-color:#f59e0b; color:#92400e; }
+body.night .tad-bar{ background:rgba(94,234,212,.08); border-color:rgba(94,234,212,.25); }
+body.night .tad-bar.after{ background:#422006; border-color:#b45309; color:#fde68a; }
+.tsb-reset{ flex-direction:column; }
+.tsb-reset button{ width:100%; }
+.tsb-reset button{ flex:0 0 auto !important; min-height:50px !important; height:auto !important; padding:12px !important; }

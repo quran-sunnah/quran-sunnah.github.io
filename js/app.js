@@ -701,9 +701,10 @@ if (!currentZikr || currentZikr.trim() === '') {
   tasbeehRing();
   const max = curMax();
 
-  // ✅ تحديث إحصائيات اليوم
-  if (!stats[today]) stats[today] = {};
-  stats[today][currentZikr] = (stats[today][currentZikr] || 0) + 1;
+  // ✅ تحديث إحصائيات اليوم (من الفجر إلى الفجر)
+  const dk = ensureTsbDay();
+  if (!stats[dk]) stats[dk] = {};
+  stats[dk][currentZikr] = (stats[dk][currentZikr] || 0) + 1;
   addHistory();
   localStorage.setItem('stats', JSON.stringify(stats));
   updateZikrToday();
@@ -855,16 +856,7 @@ function appInit(){
  try {
 
   /* ✅ التحقق من يوم جديد */
-  const todayKey = today;
-  const lastDay = localStorage.getItem('lastStatsDay');
-
-  if (lastDay !== todayKey) {
-    localStorage.removeItem('stats');
-    for (let k in stats) {
-      delete stats[k];
-    }
-    localStorage.setItem('lastStatsDay', todayKey);
-  }
+  try { ensureTsbDay(); } catch (e) {}
 
   /* ✅ المظهر */
   applyTheme();
@@ -1587,6 +1579,21 @@ if (window.matchMedia){
 /* =========================================================
    📿 السبحة: صفحة ثابتة — اختيار الذكر والفضل والإضافة والتصفير في الشريط العلوي
    ========================================================= */
+/* يوم السبحة من الفجر إلى الفجر: قبل الفجر يُحسب من اليوم السابق */
+function tsbDayKey(){
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  let F = 300; try { F = dayPrayerMins().Fajr; } catch (e) {}
+  if (m < F) d.setDate(d.getDate() - 1);
+  return d.toLocaleDateString("en-CA");
+}
+function ensureTsbDay(){
+  const k = tsbDayKey();
+  if (localStorage.getItem("lastStatsDay") !== k) {
+    for (const x in stats) delete stats[x];
+    try { localStorage.removeItem("stats"); localStorage.setItem("lastStatsDay", k); } catch (e) {}
+  }
+  return k;
+}
 function tsbL(a, e){ return currentLang() === "en" ? e : a; }
 function zikrLabel(v){
   if (v === FREE_COUNTER) return tsbL("العدّاد الرقمي", "Digital counter");
@@ -1622,7 +1629,8 @@ function updateTsbBar(){
 }
 function updateZikrToday(){
   const el = document.getElementById("tsbLabel"); if (!el) return;
-  const n = (stats[today] && stats[today][currentZikr]) || 0;
+  const dk = ensureTsbDay();
+  const n = (stats[dk] && stats[dk][currentZikr]) || 0;
   const free = !currentZikr || currentZikr === FREE_COUNTER;
   el.textContent = free ? "" : (n ? tsbL("اليوم: ", "Today: ") + n : tsbL("للتسبيح", "to count"));
 }
@@ -1718,14 +1726,23 @@ function fitTsb(){
   v.style.setProperty("--th", Math.max(150, Math.min(640, h)) + "px");
 }
 window.addEventListener("resize", () => { try { fitTsb(); } catch (e) {} });
-let tsbResetAt = 0;
 function resetTsb(){
   if (!currentZikr) return;
-  if (Date.now() - tsbResetAt > 3000) { tsbResetAt = Date.now(); showToast(tsbL("اضغط مرة أخرى لتصفير العدّاد", "Tap again to reset the counter")); return; }
-  tsbResetAt = 0;
-  count = 0; localStorage.setItem(currentZikr, 0);
-  setTouchCount(0); tasbeehRing();
-  playBeep(300, 0.1);
+  const free = currentZikr === FREE_COUNTER;
+  const w = document.createElement("div"); w.className = "sheet-actions tsb-reset";
+  const b1 = document.createElement("button"); b1.type = "button"; b1.className = "primary"; b1.textContent = tsbL("مسح العدّاد", "Clear the counter");
+  b1.onclick = () => { closeSheet(); count = 0; localStorage.setItem(currentZikr, 0); setTouchCount(0); tasbeehRing(); playBeep(300, 0.1); };
+  w.appendChild(b1);
+  if (!free) {
+    const b2 = document.createElement("button"); b2.type = "button"; b2.textContent = tsbL("مسح عدد اليوم لهذا الذكر", "Clear today's count for this dhikr");
+    b2.onclick = () => {
+      closeSheet(); const dk = ensureTsbDay();
+      if (stats[dk]) { delete stats[dk][currentZikr]; try { localStorage.setItem("stats", JSON.stringify(stats)); } catch (e) {} }
+      updateZikrToday(); showToast(tsbL("تم مسح عدد اليوم", "Today's count cleared"));
+    };
+    w.appendChild(b2);
+  }
+  openSheet(tsbL("مسح", "Clear"), w);
 }
 
 function getCustomZikr(){
@@ -3436,6 +3453,7 @@ function closeMushaf(){
   if (recite.active) stopRecite();
   try { toggleHifz(false); } catch (e) {}
   try { cancelAyahPick(); } catch (e) {}
+  document.getElementById("tadBar")?.remove();
   const r = document.getElementById("mushafReader");
   if (r) r.classList.add("hidden");
   document.body.classList.remove("mushaf-open");
@@ -3451,6 +3469,7 @@ function showMushafPage(p, fromRecite){
   logActivity("p", p);
   khatmaOnPage(p);
   try { updateSurahFadl(p); } catch (e) {}
+  try { updateTadBar(p); } catch (e) {}
   const img = document.getElementById("mrImg");
   const loading = document.getElementById("mrLoading");
   const afterLoad = () => {
@@ -4928,6 +4947,7 @@ async function openTafsir(s, a){
         <button onclick="shareTafsir()">📋 نسخ / مشاركة</button>
         <button onclick="tafsirStep(1)" ${ (s === 114 && last === cnt) ? "disabled" : "" }>التالي ◀</button>
       </div>
+      ${(mushafCtx === "tad" || pendingCtx === "tad") && (() => { try { return tadActive(); } catch (e) { return null; } })() ? `<div class="sheet-actions"><button class="primary" onclick="closeSheet(); tadDoneFromReader()">${tsbL("تدبّرت هذا الورد ✓", "I reflected on this portion ✓")}</button></div>` : ""}
       <p class="tf-src">المصدر: تيسير الكريم الرحمن في تفسير كلام المنان، للشيخ عبد الرحمن بن ناصر السعدي.</p>`;
     body.dataset.first = first; body.dataset.last = last;
   } catch (e) {
@@ -5677,6 +5697,47 @@ async function startTad(unit){
   closeSheet(); renderTadabburCard();
   if (typeof showToast === "function") showToast("🌱 بدأت ختمة التدبّر، بارك الله فيك");
 }
+/* 🌱 شريط ورد التدبّر داخل المصحف: يسجّل «تدبّرت» من الصفحة نفسها دون الخروج */
+function tadWirdPages(t){
+  const P = tadPortion(t);
+  if (P.pages) return P.pages;
+  const set = []; P.idx.forEach(i => { const [s, a] = HZA[i]; const pg = ayahPage(s, a); if (set.indexOf(pg) < 0) set.push(pg); });
+  return set;
+}
+function tadWhereShort(pages){
+  const toArabicDigits = n => currentLang() === "en" ? String(n) : window.toArabicDigits(n);
+  return pages.length > 1 ? tsbL("صفحة ", "Page ") + toArabicDigits(pages[0]) + "–" + toArabicDigits(pages[pages.length - 1]) : tsbL("صفحة ", "Page ") + toArabicDigits(pages[0]);
+}
+function tadActive(){
+  const t = getTad(); if (!t || t.last === todayKey()) return null;
+  const finished = tadPageUnit(t.unit) ? t.pos > MUSHAF_PAGES : t.pos >= TOTAL_AYAT;
+  return finished ? null : t;
+}
+function updateTadBar(p){
+  const reader = document.getElementById("mushafReader"); if (!reader) return;
+  let bar = document.getElementById("tadBar");
+  const t = mushafCtx === "tad" ? tadActive() : null;
+  let pages = null;
+  if (t) { try { if (typeof HZA === "undefined" && !tadPageUnit(t.unit)) throw 0; pages = tadWirdPages(t); } catch (e) { pages = null; } }
+  if (!t || !pages || !pages.length) { if (bar) { bar.remove(); try { fitMushafPage(); } catch (e) {} } return; }
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "tadBar"; bar.className = "tad-bar";
+    bar.innerHTML = '<span class="tb-l"></span><button type="button" class="tb-done"></button>';
+    bar.querySelector(".tb-done").onclick = tadDoneFromReader;
+    const bottom = reader.querySelector(".mr-bottom");
+    if (bottom) reader.insertBefore(bar, bottom); else reader.appendChild(bar);
+  }
+  const after = p > pages[pages.length - 1];
+  bar.classList.toggle("after", after);
+  bar.querySelector(".tb-l").textContent = after ? tsbL("انتهى ورد التدبّر", "Today's tadabbur portion is done") : tsbL("ورد التدبّر: ", "Tadabbur: ") + tadWhereShort(pages);
+  bar.querySelector(".tb-done").textContent = tsbL("تدبّرت ✓", "Done ✓");
+  try { fitMushafPage(); } catch (e) {}
+}
+function tadDoneFromReader(){
+  tadDone();
+  const bar = document.getElementById("tadBar"); if (bar) bar.remove();
+  try { fitMushafPage(); } catch (e) {}
+}
 function tadDone(){
   const t = getTad(); if (!t) return;
   const today = todayKey();
@@ -5691,7 +5752,7 @@ function tadDone(){
   t.hist = (Array.isArray(t.hist) ? t.hist : []).concat([[t.unit, t.pos]]).slice(-10);   // لزر «الرجوع للورد السابق»
   t.pos += tadStep(t);
   saveTad(t); renderTadabburCard();
-  if (typeof showToast === "function") showToast("✅ تقبّل الله منك");
+  if (typeof showToast === "function") showToast("تقبّل الله منك");
 }
 function openTadEdit(){
   const t = getTad(); if (!t) return;
@@ -7354,7 +7415,7 @@ function installSteps(){
     wrap.innerHTML = L('<ol><li>افتح الرابط في <b>Safari</b>.</li><li>اضغط زر النقاط الثلاث <b>«⋯»</b> بجانب شريط العنوان، ثم اختر <b>«مشاركة»</b>.</li><li>اضغط <b>«المزيد»</b> (أيقونة الخطوط) في قائمة المشاركة، أو اسحب القائمة إلى الأعلى.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>أبقِ خيار <b>«فتح كتطبيق ويب»</b> مفعّلًا، ثم اضغط <b>«إضافة»</b>.</li></ol><p class="inapp-note">إن كان زر المشاركة ظاهرًا أسفل الشاشة مباشرةً (في الإصدارات الأقدم)، فاضغطه وابدأ من الخطوة ٣.</p>',
       '<ol><li>Open the link in <b>Safari</b>.</li><li>Tap <b>“⋯”</b> next to the address bar, then <b>“Share”</b>.</li><li>Tap <b>“More”</b> (the lines icon) in the share menu, or swipe the menu up.</li><li>Choose <b>“Add to Home Screen”</b>.</li><li>Keep <b>“Open as Web App”</b> on, then tap <b>“Add”</b>.</li></ol><p class="inapp-note">If the Share button is visible at the bottom of the screen (older versions), tap it and start from step 3.</p>');
   } else if (isAndroid()) {
-    wrap.innerHTML = L('<ol><li>افتح قائمة المتصفح <b>⋮</b>.</li><li>اختر <b>«تثبيت التطبيق»</b>.</li></ol>', '<ol><li>Open the browser menu <b>⋮</b>.</li><li>Choose <b>“Install app”</b>.</li></ol>');
+    wrap.innerHTML = L('<ol><li>افتح الرابط في <b>Chrome</b>.</li><li>اضغط زر القائمة <b>(⋮)</b> أعلى الشاشة.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم <b>«تثبيت»</b>.</li></ol><p class="inapp-note">إن ظهر لك «تثبيت التطبيق» في القائمة مباشرةً فاختره.</p>', '<ol><li>Open the link in <b>Chrome</b>.</li><li>Tap the menu button <b>(⋮)</b> at the top.</li><li>Choose <b>“Add to Home screen”</b>, then <b>“Install”</b>.</li></ol><p class="inapp-note">If you see “Install app” in the menu, choose it directly.</p>');
   } else {
     wrap.innerHTML = L('<ol><li>في Chrome أو Edge اضغط أيقونة <b>التثبيت</b> في شريط العنوان.</li><li>أو من القائمة اختر <b>«تثبيت التطبيق»</b>.</li></ol>', '<ol><li>In Chrome or Edge, click the <b>install</b> icon in the address bar.</li><li>Or choose <b>“Install app”</b> from the menu.</li></ol>');
   }
