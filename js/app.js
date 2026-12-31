@@ -7879,7 +7879,9 @@ function hubFit(id){
     const rows = Math.ceil((id === "hadith" ? Math.max(n, 4) : n) / cols);
     const h = Math.floor((navTop - gap - top - gap * (rows - 1)) / rows);
     const need = Math.max(...tiles.map(t => t.scrollHeight)) + 4;
-    if (h < need) continue;
+    // v216: بطاقات الأحاديث بلا رمز، فنحسب لها مكان رمز بطاقات المكتبة لتأخذ التخطيط نفسه في كل المقاسات
+    const needAll = id === "hadith" ? need + 40 : need;
+    if (h < needAll) continue;
     const H = Math.min(h, 260);
     v.style.paddingBottom = "0px";
     tiles.forEach(t => { t.style.height = H + "px"; if (H >= 120) t.classList.add("hub-big"); });
