@@ -6162,7 +6162,8 @@ function remItem(cat, ref){
   if (typeof fadail === "undefined") return null;
   cat = FADAIL_ALIAS[cat] || cat;
   const sec = hsecById(cat);
-  const it = sec && sec.items.find(x => x.ref.includes(ref));
+  const [r0, need] = String(ref).split("|"); // «(1162)|الاثنين»: الرقم وكلمة من النص عند تكرار الرقم
+  const it = sec && sec.items.find(x => x.ref.includes(r0) && (!need || x.text.includes(need)));
   return it ? { cat: sec.title, cid: cat, ...it } : null;
 }
 function remExcerpt(it, from, n, enFrom){
@@ -6183,6 +6184,7 @@ function remExcerpt(it, from, n, enFrom){
   if (k >= 0) m = m.slice(k);
   if (from && m[0] !== "«") m = "«" + m;
   m = m.replace(/\.$/, "");
+  if (from && m.indexOf("»") < 0 && m.length <= n + 8) m += "»";
   const close = m.indexOf("»");
   if (close > 14 && close < m.length - 2 && close <= n + 8) m = m.slice(0, close + 1); // أول جملة كاملة بين القوسين
   else if (m.length > n + 8) m = m.slice(0, m.lastIndexOf(" ", n)).replace(/[،؛:\s]+$/, "") + "…»";
@@ -6209,7 +6211,14 @@ function openReminderHadith(cat, ref, title){
 function remH(o, cat, ref, from, enFrom){
   const it = remItem(cat, ref);
   if (!it) return o;
-  return { ...o, s: remExcerpt(it, from, 0, enFrom), sRaw: true, go: () => openReminderHadith(cat, ref, o.t) };
+  let ex = remExcerpt(it, from, 0, enFrom);
+  if (o.cut) { // قصّ المقتطف عند أول جملة تامة، مثل: «أفضل الصيام بعد رمضان شهر الله المحرم…»
+    const en = currentLang() === "en", w = en ? o.cut[1] : o.cut[0];
+    const full = remExcerpt(it, from, 400, enFrom), k = w ? full.indexOf(w) : -1;
+    if (k > 0) ex = full.slice(0, k).replace(/[،,;:\s]+$/, "") + (en ? "…”" : "…»");
+  }
+  const { cut, ...rest } = o;
+  return { ...rest, s: ex, sRaw: true, go: () => openReminderHadith(cat, ref, o.t) };
 }
 function occasionsFor(now){
   const list = [];
@@ -6226,27 +6235,38 @@ function occasionsFor(now){
     const night = (P.Fajr + 1440 - P.Maghrib) % 1440, start = (P.Fajr - Math.round(night / 3) + 1440) % 1440;
     const inLast = start < P.Fajr ? (mins >= start && mins < P.Fajr) : (mins >= start || mins < P.Fajr);
     inLastThird = inLast;
-    if (inLast) list.push(remH({ ic:"evening", t:"الثلث الأخير من الليل", c:"purple", pr: 0 }, "duaa", "(1145)"));
+    if (inLast) list.push(remH({ ic:"evening", t:"الثلث الأخير من الليل وصلاة الوتر", c:"purple", pr: 0 }, "duaa", "(1145)"));
   } catch (e) {}
   // الجمعة وليلتها: بطاقة واحدة تجمع كل ما يتعلق بها
   // من مغرب الخميس إلى مغرب الجمعة
   let friOn = false;
   try { const P = dayPrayerMins(), mins = h * 60 + now.getMinutes(); friOn = (w === 4 && mins >= P.Maghrib) || (w === 5 && mins < P.Maghrib); } catch (e) { friOn = w === 5 || (w === 4 && h >= 18); }
   if (friOn) list.push({ ic:"prayer", t: w === 5 ? "يوم الجمعة" : "ليلة الجمعة", s:"قراءة سورة الكهف، والإكثار من الصلاة على النبي ﷺ والدعاء", c:"teal", pr: 1, wide: true, go: () => openFridaySheet(w === 5) });
-  if (h >= 20 || h < 3) list.push({ ic:"sleep", t:"سورة الملك", s:"قراءتها قبل النوم", c:"purple", go: () => openMushaf(562) });
   // صلوات النافلة في أوقاتها (روابط لأحاديث الصحيحين في قسم الصلاة)
   try {
     const P = dayPrayerMins(), mins = h * 60 + now.getMinutes();
     const pc = getCachedPrayers() || {}, sr = pc.Sunrise ? toMinutes(pc.Sunrise) : NaN;
     const sunrise = isNaN(sr) ? P.Fajr + 90 : sr;
-    if (mins >= sunrise + 15 && mins < P.Dhuhr - 10) list.push(remH({ ic:"sun", t:"صلاة الضحى", c:"amber" }, "salah", "(720)"));
+    if (mins >= sunrise + 15 && mins < P.Dhuhr - 10) list.push(remH({ ic:"sun", t:"صلاة الضحى", c:"amber" }, "salah", "(720)", "ويجزئ", "two rak"));
     if (mins >= P.Dhuhr + 5 && mins < P.Asr) list.push(remH({ ic:"prayer", t:"السنن الرواتب: ١٢ ركعة في اليوم", c:"teal" }, "salah", "(728)"));
     if ((mins >= P.Isha + 10 || mins < P.Fajr) && !inLastThird) list.push(remH({ ic:"star", t:"صلاة الوتر", c:"blue" }, "salah", "(751)"));
   } catch (e) {}
   if (H) {
-    if (H.m === 9) list.push({ ic:"evening", t:"رمضان", s: H.d >= 21 ? "الاجتهاد في العشر الأواخر، وبركة السحور" : "بركة السحور، وتعجيل الفطر", c:"teal", pr: 1, wide: true, go: () => openSeasonSheet("ramadan", H) });
+    if (H.m === 9) { // رمضان: نص حسب وقت اليوم، وكله من الصحيحين
+      const P = dayPrayerMins(), mins = h * 60 + now.getMinutes();
+      if (mins >= P.Fajr - 60 && mins < P.Fajr) list.push(remH({ ic:"sun", t:"السحور", c:"teal", pr: 1 }, "siyam", "(1923)"));
+      else if (mins >= P.Fajr && mins < P.Asr) list.push(remH({ ic:"evening", t:"رمضان", c:"teal", pr: 1 }, "siyam", "(760)"));
+      else if (mins >= P.Maghrib - 30 && mins < P.Maghrib) list.push(H.d % 2
+        ? remH({ ic:"evening", t:"تعجيل الفطر", c:"amber", pr: 1 }, "siyam", "(1957)")
+        : remH({ ic:"evening", t:"فرحة الصائم", c:"amber", pr: 1, cut:["، وإذا لقي", ", and the other"] }, "siyam", "(1904)", "للصائم فرحتان", "There are two pleasures"));
+      else if ((H.d >= 21 && mins < P.Fajr - 60) || (H.d >= 20 && mins >= P.Maghrib)) list.push(remH({ ic:"star", t:"العشر الأواخر", c:"purple", pr: 1 }, "siyam", "(2017)"));
+    }
     if (H.m === 10 && H.d === 1) list.push({ ic:"party-popper", t:"عيد الفطر مبارك", s:"تقبّل الله منا ومنكم", c:"amber", pr: 1 });
-    if (H.m === 10 && H.d >= 2) list.push({ ic:"sprout", t:"ست من شوال", s:"صيام التطوع", c:"teal", go: siyam });
+    const mornOnly = (() => { const P = dayPrayerMins(), mins = h * 60 + now.getMinutes(); return mins >= P.Fajr && mins < P.Dhuhr; })(); // تذكيرات الشهور: من الفجر إلى الظهر
+    if (H.m === 10 && H.d >= 2 && mornOnly) list.push({ ic:"sprout", t:"ست من شوال", s:"صيام التطوع", c:"teal", go: () => openReminderHadith("siyam", "(1164)", "ست من شوال") });
+    if (H.m === 1 && H.d !== 9 && H.d !== 10 && mornOnly) list.push(remH({ ic:"leaf", t:"شهر الله المحرم", c:"teal", cut:["، وأفضل الصلاة", ", and the most"] }, "siyam", "(1163)"));
+    if (H.m === 8 && H.d <= 28 && mornOnly) list.push(remH({ ic:"leaf", t:"شهر شعبان", c:"teal" }, "siyam", "(1969)", "وما رأيته", "did not see him fasting"));
+    if ((H.d === 1 || H.d === 12 || H.d === 22) && H.m !== 9 && !noFast(H) && mornOnly) list.push(remH({ ic:"leaf", t:"صيام ثلاثة أيام من الشهر", c:"blue", cut:["، وركعتي", "; (2)"] }, "siyam", "(1981)"));
     if (H.m === 12 && H.d <= 9) list.push({ ic:"sparkles", t: H.d === 9 ? "يوم عرفة" : "عشر ذي الحجة", s: H.d === 8 ? "غدًا يوم عرفة: صيامه والإكثار من الدعاء" : H.d === 9 ? "صيامه، والإكثار من الدعاء والذكر" : "فضل العمل الصالح والذكر، وصيام يوم عرفة", c:"amber", pr: 1, wide: true, go: () => openSeasonSheet("dhulhijja", H) });
     if (H.m === 12 && H.d === 10) list.push({ ic:"party-popper", t:"عيد الأضحى مبارك", s:"تقبّل الله منا ومنكم", c:"amber", pr: 1 });
     if (H.m === 12 && H.d >= 11 && H.d <= 13) list.push(remH({ ic:"prayer", t:"أيام التشريق", c:"teal", pr: 1 }, "hajj", "(1141)"));
@@ -6258,22 +6278,27 @@ function occasionsFor(now){
     const F = new Date(eff.getFullYear(), eff.getMonth(), eff.getDate() + 1, 12);
     const HF = hijriNum(F), fw = F.getDay();
     if (HF && HF.m !== 9 && !noFast(HF)) {
-      const parts = [];
-      if (fw === 1) parts.push("الإثنين");
-      if (fw === 4) parts.push("الخميس");
-      let t = parts.length ? "غدًا " + parts[0] : "", s = "يُسنّ صيامه", c = "teal";
-      if (HF.d >= 13 && HF.d <= 15 && HF.m !== 12) { t = t ? t + " ومن الأيام البيض" : "غدًا من الأيام البيض"; s = "صيام يوم " + toArabicDigits(HF.d) + " من الشهر"; c = "blue"; }
-      if (HF.m === 1 && HF.d === 9) { t = "غدًا تاسوعاء"; s = "صيام التطوع"; c = "blue"; }
-      if (HF.m === 1 && HF.d === 10) { t = "غدًا عاشوراء"; s = "صيام التطوع"; c = "blue"; }
-      if (t) list.push({ ic:"leaf", t, s, c, pr: 1, go: siyam });
+      // الإثنين: مسلم (1162) — وقبل رمضان بيوم أو يومين لمن اعتاد صيامه فقط: البخاري (1914) ومسلم (1082)
+      let t = "", s = "يُسنّ صيامه", c = "teal", ref = "(1162)|الاثنين", ttl = "صيام يوم الإثنين";
+      if (fw === 1) t = "غدًا الإثنين";
+      if (t && HF.m === 8 && HF.d >= 29) { s = "لمن اعتاد صيامه"; ref = "(1914)"; ttl = "لا يتقدمن أحدكم رمضان"; }
+      if (HF.m === 1 && HF.d === 9) { t = "غدًا تاسوعاء"; s = "صيام التطوع"; c = "blue"; ref = "(1134)"; ttl = "تاسوعاء"; }
+      if (HF.m === 1 && HF.d === 10) { t = "غدًا عاشوراء"; s = "صيام التطوع"; c = "blue"; ref = "(1162)|عاشوراء"; ttl = "عاشوراء"; }
+      if (t) list.push({ ic:"leaf", t, s, c, pr: 1, go: () => openReminderHadith("siyam", ref, ttl) });
     }
   } catch (e) {}
-  // ذكر اليوم من أحاديث الصحيحين (يتغيّر كل يوم) — يظهر إذا قلّت التذكيرات
-  if (list.length < 2) {
+  // ذكر اليوم من أحاديث الصحيحين (يتغيّر كل يوم) — يظهر إذا خلا الشريط، وفي وقتيه الثابتين كل يوم
+  let dhikrTime = false;
+  try { // ذكر اليوم ثابت يوميًا: من الفجر إلى الشروق، ومن العصر إلى المغرب (وفي رمضان إلى ما قبل المغرب بنصف ساعة)
+    const P = dayPrayerMins(), mins = h * 60 + now.getMinutes();
+    const pc = getCachedPrayers() || {}, sr = pc.Sunrise ? toMinutes(pc.Sunrise) : NaN, sunrise = isNaN(sr) ? P.Fajr + 90 : sr;
+    dhikrTime = (mins >= P.Fajr && mins < sunrise) || (mins >= P.Asr && mins < P.Maghrib - (H && H.m === 9 ? 30 : 0));
+  } catch (e) {}
+  if (list.length === 0 || dhikrTime) {
     const D = [
       { t:"سبحان الله وبحمده، سبحان الله العظيم", r:"(6406)" },
       { t:"لا حول ولا قوة إلا بالله", r:"(6384)", f:"ألا أدلك", e:"should I not direct you" },
-      { t:"سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر", r:"(2137)" },
+      { t:"أحب الكلام إلى الله", r:"(2137)" },
       { t:"الصلاة على النبي ﷺ", r:"(408)" },
       { t:"سبحان الله وبحمده، مئة مرة", r:"(6405)" },
       { t:"الاستغفار", r:"(6307)" },
@@ -6288,7 +6313,8 @@ function occasionsFor(now){
       { t:"فضل ذكر الله", r:"(6407)" }
     ];
     let day = 0; try { day = hadithDayNumber(); } catch (e) {}
-    const d = D[((day % D.length) + D.length) % D.length];
+    const eid = H && ((H.m === 10 && H.d === 1) || (H.m === 12 && H.d === 10)); // يوم العيد: «أحب الكلام إلى الله أربع…» مسلم (2137)
+    const d = eid ? D.find(x => x.r === "(2137)") : D[((day % D.length) + D.length) % D.length];
     list.push(remH({ ic:"tasbeeh", t:d.t, c:"teal" }, d.cat || "dhikr", d.r, d.f, d.e));
   }
   return list.map((o, i) => ({ o, i })).sort((a, b) => ((a.o.pr ?? 2) - (b.o.pr ?? 2)) || a.i - b.i).map(x => x.o);
@@ -6329,7 +6355,7 @@ function renderOccasionBar(){
       const set = track.firstChild;
       const w = set.scrollWidth, cw = tk.clientWidth;
       const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (w <= cw - 8 || reduce) { tk.classList.add("static"); return; }
+      if ((list.length < 2 && w <= cw - 8) || reduce) { tk.classList.add("static"); return; }
       const copy = mkSet(); copy.setAttribute("aria-hidden", "true");
       copy.querySelectorAll("button").forEach((b, i) => { b.tabIndex = -1; b.onclick = set.children[i].onclick; });
       track.appendChild(copy);
