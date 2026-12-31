@@ -1175,18 +1175,8 @@ if (id === "asma2") {
   const box = document.getElementById("prayerTimesBox");
   const nextBox = document.getElementById("nextPrayerBox");
 
-  if (status) {
-    status.style.display = "block";
-    status.textContent = "📍 جارٍ تحديد موقعك…";
-  }
-
-  if (box) box.classList.add("hidden");
   if (nextBox) nextBox.style.display = "none";
-
-  // ✅ تأكد أنه يعمل بعد تحميل الصفحة
-  setTimeout(() => {
-    getPrayerTimes();
-  }, 400);
+  getPrayerTimes();
 }
 }
 function backHome() {
@@ -1505,14 +1495,6 @@ function formatTime12(hm){
   const suffix = h >= 12 ? "م" : "ص";
   h = h % 12 || 12;
   return `${h}:${String(m).padStart(2, "0")} ${suffix}`;
-}
-function getCachedPrayers(){
-  try {
-    const loc = getLastLoc();
-    if (loc && localStorage.getItem("lastPrayerDate") !== new Date().toDateString()) return prayerTimesFor(loc);
-    return lsJSON("lastPrayerTimes", null, isObj);
-  }
-  catch(e){ return null; }
 }
 function currentSuggestion(){
   const now = new Date();
@@ -2307,8 +2289,41 @@ function showToast(message = "تم النسخ") {
 }
 
 
-/* ===== حساب مواقيت الصلاة داخل الجهاز (طريقة أم القرى) — بدون إنترنت ===== */
-function calcPrayerTimes(lat, lon, date, isRamadan){
+/* ===== حساب مواقيت الصلاة داخل الجهاز — بدون إنترنت =====
+   الطريقة تُختار تلقائيًا حسب الدولة (أم القرى للسعودية)، ويمكن تغييرها من الإعدادات */
+const PRAYER_METHODS = {
+  UmmAlQura:   { f:18.5, im:90, ram:120 },
+  MWL:         { f:18,   i:17,   adj:{ dhuhr:1 } },
+  Egyptian:    { f:19.5, i:17.5, adj:{ dhuhr:1 } },
+  Karachi:     { f:18,   i:18,   adj:{ dhuhr:1 } },
+  ISNA:        { f:15,   i:15,   adj:{ dhuhr:1 } },
+  Dubai:       { f:18.2, i:18.2, adj:{ sunrise:-3, dhuhr:3, asr:3, maghrib:3 } },
+  Kuwait:      { f:18,   i:17.5 },
+  Qatar:       { f:18,   im:90 },
+  Singapore:   { f:20,   i:18,   adj:{ dhuhr:1 } },
+  Turkey:      { f:18,   i:17,   adj:{ sunrise:-7, dhuhr:5, asr:4, maghrib:7 } }
+};
+const PRAYER_METHOD_CC = {
+  SA:"UmmAlQura", YE:"UmmAlQura", OM:"UmmAlQura", BH:"UmmAlQura",
+  AE:"Dubai", KW:"Kuwait", QA:"Qatar",
+  EG:"Egyptian", SD:"Egyptian", SY:"Egyptian", LB:"Egyptian", LY:"Egyptian",
+  PK:"Karachi", IN:"Karachi", BD:"Karachi", AF:"Karachi",
+  US:"ISNA", CA:"ISNA",
+  SG:"Singapore", MY:"Singapore", ID:"Singapore", BN:"Singapore",
+  TR:"Turkey"
+};
+const HANAFI_CC = ["PK","IN","BD","AF","TR","UZ","TJ","KZ","KG","TM","AZ"];
+function prayerSettings(cc){
+  let m = localStorage.getItem("prayerMethod") || "auto";
+  if (!PRAYER_METHODS[m]) m = PRAYER_METHOD_CC[cc] || (cc ? "MWL" : "UmmAlQura");
+  let a = localStorage.getItem("prayerAsr") || "auto";
+  const asr = a === "hanafi" ? 2 : a === "std" ? 1 : (HANAFI_CC.indexOf(cc) >= 0 ? 2 : 1);
+  return { method: m, asr };
+}
+function calcPrayerTimes(lat, lon, date, isRamadan, opt){
+  opt = opt || {};
+  const M = PRAYER_METHODS[opt.method] || PRAYER_METHODS.UmmAlQura;
+  const asrF = opt.asr === 2 ? 2 : 1;
   const d = new Date(date);
   const tz = -d.getTimezoneOffset() / 60;
   const R = Math.PI / 180;
@@ -2328,9 +2343,12 @@ function calcPrayerTimes(lat, lon, date, isRamadan){
     return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - fix(RA, 24) };
   }
   const midDay = t => fix(12 - sun(jDate + t).eqt, 24);
+  // تُعيد NaN إذا لم تبلغ الشمس هذه الزاوية (العروض العليا صيفًا)
   const angleTime = (angle, t, ccw) => {
     const decl = sun(jDate + t).decl, noon = midDay(t);
-    const T = acos((-sin(angle) - sin(decl) * sin(lat)) / (cos(decl) * cos(lat))) / 15;
+    const c = (-sin(angle) - sin(decl) * sin(lat)) / (cos(decl) * cos(lat));
+    if (c < -1 || c > 1) return NaN;
+    const T = acos(c) / 15;
     return noon + (ccw ? -T : T);
   };
   const asrTime = (factor, t) => {
@@ -2339,21 +2357,32 @@ function calcPrayerTimes(lat, lon, date, isRamadan){
     return angleTime(ang, t);
   };
   // تقدير أولي ثم دورتان لتدقيق الحساب
-  let t = { fajr:5, sunrise:6, dhuhr:12, asr:13, maghrib:18 };
+  let t = { fajr:5, sunrise:6, dhuhr:12, asr:13, maghrib:18, isha:20 };
   for (let i = 0; i < 2; i++) {
-    const p = k => t[k] / 24;
+    const p = k => (isFinite(t[k]) ? t[k] : { fajr:5, isha:20 }[k]) / 24;
     t = {
-      fajr: angleTime(18.5, p("fajr"), true),
+      fajr: angleTime(M.f, p("fajr"), true),
       sunrise: angleTime(0.833, p("sunrise"), true),
       dhuhr: midDay(p("dhuhr")),
-      asr: asrTime(1, p("asr")),
-      maghrib: angleTime(0.833, p("maghrib"))
+      asr: asrTime(asrF, p("asr")),
+      maghrib: angleTime(0.833, p("maghrib")),
+      isha: M.i ? angleTime(M.i, p("isha")) : NaN
     };
+  }
+  // العروض العليا: إذا تعذّر الفجر أو العشاء، أو تجاوزا جزءًا من الليل، يُقدَّران بجزء من الليل (تلقائيًا)
+  const portion = Math.abs(lat) > 48 ? 1 / 7 : 1 / 2;
+  if (isFinite(t.sunrise) && isFinite(t.maghrib)) {
+    const night = 24 - (t.maghrib - t.sunrise);
+    const fSafe = t.sunrise - portion * night;
+    if (!isFinite(t.fajr) || t.fajr < fSafe) t.fajr = fSafe;
+    if (M.i) { const iSafe = t.maghrib + portion * night; if (!isFinite(t.isha) || t.isha > iSafe) t.isha = iSafe; }
   }
   const adj = h => h + tz - lon / 15;
   const out = {};
   for (const k in t) out[k] = adj(t[k]);
-  out.isha = out.maghrib + (isRamadan ? 120 : 90) / 60;
+  if (!M.i) out.isha = out.maghrib + ((isRamadan && M.ram) ? M.ram : M.im) / 60;
+  const ad = M.adj || {};
+  for (const k in ad) out[k] += ad[k] / 60;
   const hm = h => {
     if (!isFinite(h)) return "--:--";
     let mins = Math.round(fix(h, 24) * 60) % 1440;
@@ -2362,10 +2391,47 @@ function calcPrayerTimes(lat, lon, date, isRamadan){
   return { Fajr: hm(out.fajr), Sunrise: hm(out.sunrise), Dhuhr: hm(out.dhuhr), Asr: hm(out.asr), Maghrib: hm(out.maghrib), Isha: hm(out.isha) };
 }
 function isRamadanDate(d){ try { const n = hijriNum(d); return !!n && n.m === 9; } catch (e) { return false; } }
-/* مواقيت اليوم من آخر موقع محفوظ، وتُحفظ لبقية أجزاء التطبيق */
+/* ===== مكان المواقيت: مدينة يختارها المستخدم، أو موقعه عند الضغط على «استخدام موقعي»،
+   وإلا تقدير مبدئي من المنطقة الزمنية للجوال (دون طلب إذن الموقع) ===== */
+function tzName(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }
+function tzPlace(){
+  const r = (typeof TZ_PLACES !== "undefined") && TZ_PLACES[tzName()];
+  return r ? { n: r[0], e: r[1], cc: r[2], lat: r[3], lon: r[4], src: "tz" } : null;
+}
+const isLoc = v => isObj(v) && typeof v.lat === "number" && typeof v.lon === "number" && isFinite(v.lat) && isFinite(v.lon);
+function getPlace(){
+  const p = lsJSON("prayerPlace", null, isLoc);
+  if (p) return p;
+  const g = lsJSON("lastLoc", null, isLoc);          // من سمح بالموقع سابقًا يبقى موقعه كما هو
+  if (g) { const t = tzPlace(); return { lat: g.lat, lon: g.lon, cc: g.cc || (t && t.cc) || "", src: "gps" }; }
+  return tzPlace();
+}
+function setPlace(p){
+  try {
+    localStorage.setItem("prayerPlace", JSON.stringify(p));
+    if (p.src !== "tz") localStorage.setItem("lastLoc", JSON.stringify({ lat: p.lat, lon: p.lon }));
+  } catch (e) {}
+  afterPlaceChange();
+}
+function afterPlaceChange(){
+  prayerMemo = null;
+  const v = document.getElementById("prayersTime");
+  if (v && !v.classList.contains("hidden")) getPrayerTimes();
+  try { renderQibla(); } catch (e) {}
+  try { renderOccasionBar(); } catch (e) {}
+}
+function placeName(p){
+  if (!p) return "";
+  const en = currentLang() === "en";
+  if (p.n || p.e) return en ? (p.e || p.n) : (p.n || p.e);
+  return en ? "My location" : "موقعي الحالي";
+}
+var prayerMemo = null;
+/* مواقيت اليوم من المكان المحفوظ، وتُحفظ لبقية أجزاء التطبيق */
 function prayerTimesFor(loc, date){
   const d = date || new Date();
-  const t = calcPrayerTimes(loc.lat, loc.lon, d, isRamadanDate(d));
+  const st = prayerSettings(loc.cc);
+  const t = applyPrayerAdj(calcPrayerTimes(loc.lat, loc.lon, d, isRamadanDate(d), st));
   if (!date) {
     try {
       localStorage.setItem("lastPrayerTimes", JSON.stringify(t));
@@ -2374,37 +2440,172 @@ function prayerTimesFor(loc, date){
   }
   return t;
 }
-
+function getCachedPrayers(){
+  try {
+    const p = getPlace();
+    if (!p) return lsJSON("lastPrayerTimes", null, isObj);
+    const key = [p.lat, p.lon, p.cc, localStorage.getItem("prayerMethod"), localStorage.getItem("prayerAsr"), localStorage.getItem("prayerAdj"), new Date().toDateString()].join("|");
+    if (prayerMemo && prayerMemo.key === key) return prayerMemo.t;
+    const t = prayerTimesFor(p);
+    prayerMemo = { key, t };
+    return t;
+  }
+  catch(e){ return null; }
+}
+function renderPlaceLine(p){
+  const el = document.getElementById("placeLine");
+  if (!el) return;
+  const en = currentLang() === "en", L = (a, e) => en ? e : a;
+  el.innerHTML = "";
+  const nm = document.createElement("span"); nm.className = "pl-name";
+  nm.textContent = "📍 " + (p ? placeName(p) : L("لم تُحدَّد مدينة", "No city selected"));
+  const ch = document.createElement("span"); ch.className = "pl-change"; ch.textContent = L("تغيير", "Change");
+  el.append(nm, ch);
+  const note = document.getElementById("placeNote");
+  if (note) {
+    note.hidden = !(p && p.src === "tz");
+    note.textContent = L("مواقيت تقريبية حسب " + placeName(p) + " — اختر مدينتك", "Approximate times for " + placeName(p) + " — choose your city");
+  }
+}
 function getPrayerTimes() {
   const status = document.getElementById("locationStatus");
   const box = document.getElementById("prayerTimesBox");
-  const saved = getLastLoc();
-
-  // المواقيت تُحسب داخل الجوال (طريقة أم القرى) فلا تحتاج إنترنت
-  if (saved) showPrayerTimes(prayerTimesFor(saved));
-
-  if (!navigator.geolocation) {
-    if (!saved && status) { status.style.display = "block"; status.textContent = "❌ جهازك لا يدعم تحديد الموقع"; }
-    return;
+  const place = getPlace();
+  renderPlaceLine(place);
+  // المواقيت تُحسب داخل الجوال فلا تحتاج إنترنت، ولا يُطلب الموقع إلا عند الضغط على «استخدام موقعي»
+  if (place) { showPrayerTimes(prayerTimesFor(place)); return; }
+  if (box) box.classList.add("hidden");
+  if (status) { status.style.display = "block"; status.textContent = currentLang() === "en" ? "Choose your city to show prayer times" : "اختر مدينتك لعرض المواقيت"; }
+}
+/* البحث عن مدينة */
+const arNorm = s => String(s || "").toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^ال/, "").replace(/[-'’.]/g, " ").replace(/\s+/g, " ").trim();
+let cityIdx = null;
+function cityIndex(){
+  if (cityIdx || typeof CITIES === "undefined") return cityIdx;
+  cityIdx = CITIES.map(c => ({ c, a: arNorm(c[0]), e: arNorm(c[1]) }));
+  return cityIdx;
+}
+function countryName(cc){
+  try { return new Intl.DisplayNames([currentLang() === "en" ? "en" : "ar"], { type: "region" }).of(cc) || cc; } catch (e) { return cc; }
+}
+function citySearch(q){
+  const idx = cityIndex(); if (!idx) return [];
+  const n = arNorm(q);
+  if (!n) { const cc = (tzPlace() || {}).cc; return idx.filter(x => x.c[2] === cc).slice(0, 12).map(x => x.c); }
+  const pre = [], mid = [];
+  for (const x of idx) {
+    if (x.a.startsWith(n) || x.e.startsWith(n)) { pre.push(x.c); if (pre.length >= 40) break; }
+    else if (mid.length < 40 && (x.a.includes(n) || x.e.includes(n))) mid.push(x.c);
   }
-  if (!saved) {
-    if (box) box.classList.add("hidden");
-    if (status) { status.style.display = "block"; status.textContent = "📍 جارٍ تحديد موقعك…"; }
-  }
-
-  // تحديث الموقع بهدوء؛ تُعاد الحسبة فقط إذا تغيّر الموقع
-  navigator.geolocation.getCurrentPosition(
-    pos => {
-      const loc = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      const moved = !saved || Math.abs(saved.lat - loc.lat) > 0.02 || Math.abs(saved.lon - loc.lon) > 0.02;
-      try { localStorage.setItem("lastLoc", JSON.stringify(loc)); renderQibla(); } catch (e) {}
-      if (moved) showPrayerTimes(prayerTimesFor(loc));
-    },
-    () => {
-      if (!saved) loadCachedPrayerTimes("❌ يجب السماح بتحديد الموقع لحساب المواقيت");
-    },
-    { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60 * 1000 }
-  );
+  return pre.concat(mid).slice(0, 40);
+}
+function nearestCity(lat, lon){
+  if (typeof CITIES === "undefined") return null;
+  let best = null, bd = Infinity;
+  const k = Math.cos(lat * Math.PI / 180);
+  for (const c of CITIES) { const dy = c[3] - lat, dx = (c[4] - lon) * k, d = dy * dy + dx * dx; if (d < bd) { bd = d; best = c; } }
+  return best ? { c: best, km: Math.sqrt(bd) * 111 } : null;
+}
+function openPlaceSheet(){
+  const en = currentLang() === "en", L = (a, e) => en ? e : a;
+  const w = document.createElement("div");
+  w.className = "place-sheet";
+  w.innerHTML = '<button type="button" class="mini-btn primary pl-gps"></button>' +
+    '<div class="hisn-search"><input type="search" class="pl-q" autocomplete="off"></div>' +
+    '<div class="pl-list" role="list"></div><p class="pl-hint"></p>';
+  const gps = w.querySelector(".pl-gps"), q = w.querySelector(".pl-q"), list = w.querySelector(".pl-list"), hint = w.querySelector(".pl-hint");
+  gps.textContent = "📍 " + L("استخدام موقعي", "Use my location");
+  q.placeholder = L("ابحث عن مدينتك", "Search for your city");
+  q.setAttribute("aria-label", q.placeholder);
+  hint.textContent = L("يُطلب إذن الموقع مرة واحدة عند الضغط على «استخدام موقعي» فقط.", "Location permission is requested only when you tap “Use my location”.");
+  const draw = () => {
+    const res = citySearch(q.value);
+    list.innerHTML = "";
+    if (typeof CITIES === "undefined") { list.textContent = L("جارٍ التحميل…", "Loading…"); return; }
+    if (!res.length) { const p = document.createElement("p"); p.className = "pl-empty"; p.textContent = L("لا توجد نتائج — جرّب اسمًا آخر أو أقرب مدينة كبيرة.", "No results — try another name or the nearest large city."); list.appendChild(p); return; }
+    res.forEach(c => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "pl-item"; b.setAttribute("role", "listitem");
+      const s1 = document.createElement("span"); s1.className = "pl-c"; s1.textContent = en ? c[1] : (c[0] || c[1]);
+      const s2 = document.createElement("span"); s2.className = "pl-k"; s2.textContent = countryName(c[2]);
+      b.append(s1, s2);
+      b.onclick = () => { closeSheet(); setPlace({ n: c[0] || "", e: c[1], cc: c[2], lat: c[3], lon: c[4], src: "city" }); };
+      list.appendChild(b);
+    });
+  };
+  q.oninput = draw;
+  gps.onclick = useMyLocation;
+  openSheet(L("اختر مدينتك", "Choose your city"), w);
+  draw();
+  loadScriptOnce("js/cities.js").then(draw).catch(() => { list.textContent = L("تعذّر تحميل قائمة المدن", "Could not load the city list"); });
+}
+function useMyLocation(){
+  const en = currentLang() === "en", L = (a, e) => en ? e : a;
+  if (!navigator.geolocation) { alertSoft(L("جهازك لا يدعم تحديد الموقع", "Your device does not support location")); return; }
+  const btn = document.querySelector(".pl-gps"); if (btn) { btn.disabled = true; btn.textContent = "📍 " + L("جارٍ تحديد موقعك…", "Locating…"); }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    const done = () => {
+      const nc = nearestCity(lat, lon), t = tzPlace();
+      const near = nc && nc.km <= 40;
+      closeSheet();
+      setPlace({ n: near ? (nc.c[0] || "") : "", e: near ? nc.c[1] : "", cc: nc ? nc.c[2] : ((t && t.cc) || ""), lat, lon, src: "gps" });
+    };
+    loadScriptOnce("js/cities.js").then(done, done);
+  }, () => {
+    if (btn) { btn.disabled = false; btn.textContent = "📍 " + L("استخدام موقعي", "Use my location"); }
+    alertSoft(L("لم يُسمح بتحديد الموقع — يمكنك البحث عن مدينتك بدلًا من ذلك", "Location was not allowed — you can search for your city instead"));
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60 * 1000 });
+}
+/* تعديل يدوي بالدقائق لكل صلاة (لمن يتّبع جدول مسجده) — الافتراضي صفر */
+const PRAYER_ADJ_KEYS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+function getPrayerAdj(){
+  const v = lsJSON("prayerAdj", {}, isObj), o = {};
+  PRAYER_ADJ_KEYS.forEach(k => { const n = parseInt(v[k], 10); o[k] = isFinite(n) ? Math.max(-30, Math.min(30, n)) : 0; });
+  return o;
+}
+function applyPrayerAdj(t){
+  const a = getPrayerAdj();
+  PRAYER_ADJ_KEYS.forEach(k => {
+    if (!a[k] || !t[k] || t[k] === "--:--") return;
+    const m = ((toMinutes(t[k]) + a[k]) % 1440 + 1440) % 1440;
+    t[k] = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  });
+  return t;
+}
+function prayerAdjLabel(){
+  const a = getPrayerAdj(), n = PRAYER_ADJ_KEYS.filter(k => a[k]).length, en = currentLang() === "en";
+  return n ? (en ? n + " adjusted" : "معدّل: " + n) : (en ? "No adjustment" : "بدون تعديل");
+}
+function openPrayerAdjSheet(){
+  const en = currentLang() === "en", L = (a, e) => en ? e : a;
+  const names = { Fajr: L("الفجر", "Fajr"), Sunrise: L("الشروق", "Sunrise"), Dhuhr: L("الظهر", "Dhuhr"), Asr: L("العصر", "Asr"), Maghrib: L("المغرب", "Maghrib"), Isha: L("العشاء", "Isha") };
+  const a = getPrayerAdj();
+  const w = document.createElement("div"); w.className = "padj";
+  const intro = document.createElement("p"); intro.className = "padj-note";
+  intro.textContent = L("إن اختلفت مواقيت مسجدك، زِد أو أنقص دقائق كل صلاة حتى تطابقه.", "If your mosque's timetable differs, add or subtract minutes for each prayer to match it.");
+  w.appendChild(intro);
+  const save = () => { try { localStorage.setItem("prayerAdj", JSON.stringify(a)); } catch (e) {} afterPlaceChange(); const b = document.getElementById("prayerAdjBtn"); if (b) b.textContent = prayerAdjLabel(); };
+  const setV = (el, n) => { el.innerHTML = ""; const b = document.createElement("bdi"); b.dir = "ltr"; b.textContent = (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); el.append(b, " " + L("د", "min")); };
+  PRAYER_ADJ_KEYS.forEach(k => {
+    const row = document.createElement("div"); row.className = "padj-row";
+    const nm = document.createElement("span"); nm.className = "padj-name"; nm.textContent = names[k];
+    const minus = document.createElement("button"); minus.type = "button"; minus.className = "padj-b"; minus.textContent = "−"; minus.setAttribute("aria-label", L("إنقاص دقيقة", "Minus one minute"));
+    const val = document.createElement("span"); val.className = "padj-v"; setV(val, a[k]);
+    const plus = document.createElement("button"); plus.type = "button"; plus.className = "padj-b"; plus.textContent = "+"; plus.setAttribute("aria-label", L("زيادة دقيقة", "Plus one minute"));
+    const step = d => { a[k] = Math.max(-30, Math.min(30, a[k] + d)); setV(val, a[k]); save(); };
+    minus.onclick = () => step(-1); plus.onclick = () => step(1);
+    const ctl = document.createElement("span"); ctl.className = "padj-ctl"; ctl.append(minus, val, plus);
+    row.append(nm, ctl); w.appendChild(row);
+  });
+  const reset = document.createElement("button"); reset.type = "button"; reset.className = "mini-btn padj-reset"; reset.textContent = L("إرجاع الكل إلى صفر", "Reset all to zero");
+  reset.onclick = () => { PRAYER_ADJ_KEYS.forEach(k => a[k] = 0); w.querySelectorAll(".padj-v").forEach(v => setV(v, 0)); save(); };
+  w.appendChild(reset);
+  openSheet(L("تعديل المواقيت بالدقائق", "Adjust times by minutes"), w);
+}
+function setPrayerOpt(key, v){
+  try { if (v === "auto") localStorage.removeItem(key); else localStorage.setItem(key, v); } catch (e) {}
+  afterPlaceChange();
 }
 function loadCachedPrayerTimes(msg = "📴 تم عرض آخر مواقيت محفوظة") {
   const status = document.getElementById("locationStatus");
@@ -2717,31 +2918,36 @@ document.querySelectorAll(".hadith-card").forEach(card => {
 });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  // عند وصول نسخة جديدة يظهر شريط «يتوفر تحديث جديد»
+  // التحديث تلقائي بلا رسالة: تُنزَّل النسخة الجديدة في الخلفية، وتُطبَّق عندما يعود المستخدم
+  // للتطبيق بعد غياب ٥ دقائق أو أكثر، ما لم يكن في تلاوة أو تسجيل أو كتابة (فتنتظر للمرة التالية)
   const hadSW = !!navigator.serviceWorker.controller;
-  let swReloading = false;
+  let swReloading = false, updateReady = false, hiddenAt = 0;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadSW || swReloading) return;
-    showUpdateBar();
+    updateReady = true;
   });
+  const appBusy = () => {
+    try {
+      if (recite.active || (typeof recListAudio !== "undefined" && recListAudio && !recListAudio.paused) || recOn()) return true;
+      if (qiblaState && qiblaState.on) return true;
+      const sh = document.getElementById("sheet"); if (sh && !sh.classList.contains("hidden")) return true;
+      const ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.value) return true;
+      if ([...document.querySelectorAll("textarea")].some(t => t.value && t.offsetParent)) return true;
+    } catch (e) {}
+    return false;
+  };
   navigator.serviceWorker.register("sw.js").then(reg => {
     let lastCheck = Date.now();
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || Date.now() - lastCheck < 30 * 60000) return;
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      const away = hiddenAt && Date.now() - hiddenAt >= 5 * 60000;
+      if (updateReady && away && !appBusy()) { swReloading = true; location.reload(); return; }
+      if (Date.now() - lastCheck < 30 * 60000) return;
       lastCheck = Date.now(); reg.update().catch(() => {});
     });
   }).catch(() => {});
   window.applyAppUpdate = () => { swReloading = true; location.reload(); };
-}
-function showUpdateBar(){
-  if (document.getElementById("updateBar")) return;
-  const b = document.createElement("div");
-  b.id = "updateBar"; b.className = "update-bar"; b.setAttribute("role", "status");
-  b.innerHTML = '<span>✨ يتوفر تحديث جديد للتطبيق</span><button type="button" class="ub-go">تحديث الآن</button><button type="button" class="ub-x" aria-label="لاحقًا">✕</button>';
-  b.querySelector(".ub-go").onclick = () => (window.applyAppUpdate || (() => location.reload()))();
-  b.querySelector(".ub-x").onclick = () => b.remove();
-  document.body.appendChild(b);
-  try { if (typeof applyLang === "function") applyLang(); } catch (e) {}
 }
 
 /* =========================================================
@@ -4995,6 +5201,9 @@ function renderCalendarToday(){
   if (h) h.textContent = hijriString(now);
   if (g) g.textContent = gregString(now);
   const sel = document.getElementById("hijriOffset"); if (sel) sel.value = String(getHijriOffset());
+  const pm = document.getElementById("prayerMethod"); if (pm) pm.value = PRAYER_METHODS[localStorage.getItem("prayerMethod")] ? localStorage.getItem("prayerMethod") : "auto";
+  const pj = document.getElementById("prayerAdjBtn"); if (pj) pj.textContent = prayerAdjLabel();
+  const pa = document.getElementById("prayerAsr"); if (pa) pa.value = ["std", "hanafi"].indexOf(localStorage.getItem("prayerAsr")) >= 0 ? localStorage.getItem("prayerAsr") : "auto";
 }
 let calMonth = null;
 function openCalendar(){
@@ -6123,7 +6332,7 @@ function renderWeekCard(){
    ========================================================= */
 function shareApp(){
   // «?s=app» يجعل واتساب وتيليجرام يجلبان معاينة الرابط الحالية بدل نسخة قديمة محفوظة عندهم
-  const url = location.origin + location.pathname.replace(/index\.html$/, "") + "?s=app3";
+  const url = location.origin + location.pathname.replace(/index\.html$/, "") + "?s=app4";
   const text = "تطبيق «القرآن الكريم والسنة النبوية»: المصحف الشريف مع التلاوة والتفسير، والأذكار والأدعية، وأحاديث نبوية من صحيحي البخاري ومسلم، ويعمل دون إنترنت.";
   if (navigator.share) {
     navigator.share({ title: "القرآن الكريم والسنة النبوية", text, url }).catch(err => {
@@ -7292,7 +7501,7 @@ function qiblaBearing(lat, lon){
   const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
   return (Math.atan2(y, x) / r + 360) % 360;
 }
-function getLastLoc(){ return lsJSON("lastLoc", null, v => isObj(v) && typeof v.lat === "number" && typeof v.lon === "number"); }
+function getLastLoc(){ const p = getPlace(); return p && p.src !== "tz" ? p : null; }
 function renderQibla(){
   const box = document.getElementById("qiblaBox");
   if (!box) return;
@@ -7301,8 +7510,8 @@ function renderQibla(){
   const btn = document.getElementById("qiblaBtn");
   if (!loc) {
     qiblaState.bearing = null;
-    if (info) info.textContent = "اسمح بتحديد الموقع لمعرفة اتجاه القبلة.";
-    if (btn) { btn.textContent = "📍 حدّد موقعي"; btn.onclick = qiblaLocate; }
+    if (info) info.textContent = "اختر مدينتك أو استخدم موقعك لمعرفة اتجاه القبلة.";
+    if (btn) { btn.textContent = "📍 اختر مدينتك"; btn.onclick = qiblaLocate; }
     drawQibla();
     return;
   }
@@ -7315,13 +7524,7 @@ function renderQibla(){
   }
   drawQibla();
 }
-function qiblaLocate(){
-  if (!navigator.geolocation) { alertSoft("جهازك لا يدعم تحديد الموقع"); return; }
-  navigator.geolocation.getCurrentPosition(pos => {
-    try { localStorage.setItem("lastLoc", JSON.stringify({ lat: pos.coords.latitude, lon: pos.coords.longitude })); } catch (e) {}
-    renderQibla();
-  }, () => alertSoft("يجب السماح بتحديد الموقع لمعرفة اتجاه القبلة"));
-}
+function qiblaLocate(){ openPlaceSheet(); }
 function drawQibla(){
   const dial = document.getElementById("qiblaDial");
   const needle = document.getElementById("qiblaNeedle");

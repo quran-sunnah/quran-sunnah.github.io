@@ -675,9 +675,10 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <button class="back-btn" onclick="openMoreSheet()">⬅ المزيد</button>
   <h2>🕰️ مواقيت الصلاة</h2>
 
-  <div id="locationStatus" class="zikrText">
-    📍 جارٍ تحديد موقعك…
-  </div>
+  <button type="button" id="placeLine" class="place-line" onclick="openPlaceSheet()"></button>
+  <p id="placeNote" class="place-note" hidden></p>
+
+  <div id="locationStatus" class="zikrText" style="display:none"></div>
 
   <!-- ✅ عدّاد الصلاة القادمة -->
   <div id="nextPrayerBox" class="zikrText" style="text-align:center; display:none; white-space:pre-line;">
@@ -749,6 +750,37 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
       <option value="1">بعد يوم</option>
       <option value="2">بعد يومين</option>
     </select>
+  </div>
+
+  <div class="settings">
+    <label for="prayerMethod">🕰️ طريقة حساب المواقيت</label>
+    <select id="prayerMethod" onchange="setPrayerOpt('prayerMethod', this.value)">
+      <option value="auto">تلقائي (حسب الدولة)</option>
+      <option value="UmmAlQura">أم القرى</option>
+      <option value="MWL">رابطة العالم الإسلامي</option>
+      <option value="Egyptian">الهيئة المصرية العامة للمساحة</option>
+      <option value="Karachi">جامعة العلوم الإسلامية بكراتشي</option>
+      <option value="ISNA">أمريكا الشمالية (ISNA)</option>
+      <option value="Dubai">دبي</option>
+      <option value="Kuwait">الكويت</option>
+      <option value="Qatar">قطر</option>
+      <option value="Singapore">سنغافورة وماليزيا وإندونيسيا</option>
+      <option value="Turkey">تركيا (ديانت)</option>
+    </select>
+  </div>
+
+  <div class="settings">
+    <label for="prayerAsr">🕰️ وقت العصر</label>
+    <select id="prayerAsr" onchange="setPrayerOpt('prayerAsr', this.value)">
+      <option value="auto">تلقائي (حسب الدولة)</option>
+      <option value="std">الجمهور (ظل الشيء مثله)</option>
+      <option value="hanafi">الحنفي (ظل الشيء مثلاه)</option>
+    </select>
+  </div>
+
+  <div class="settings">
+    <label for="prayerAdjBtn">🕰️ تعديل المواقيت بالدقائق</label>
+    <button type="button" id="prayerAdjBtn" class="padj-open" onclick="openPrayerAdjSheet()">بدون تعديل</button>
   </div>
 
   <div class="settings">
@@ -879,7 +911,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         <li><b>المصحف:</b> خط QPC V1 من <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">مجمع الملك فهد لطباعة المصحف الشريف</a>، وترتيب الصفحات من <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> (CC BY 4.0).</li>
         <li><b>التلاوة:</b> الحصري من <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>، مع مصدر احتياطي عند تعذّره. <b>التفسير:</b> السعدي من <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>. <b>نص الآيات:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
         <li><b>الأحاديث:</b> من صحيحي البخاري ومسلم بلفظها ورقمها، ونصوص الصحيحين من <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a>.</li>
-        <li><b>الأذكار:</b> «حصن المسلم» للقحطاني. <b>المواقيت والتاريخ:</b> أم القرى.</li>
+        <li><b>الأذكار:</b> «حصن المسلم» للقحطاني. <b>التاريخ:</b> تقويم أم القرى. <b>المواقيت:</b> أم القرى في السعودية، وفي غيرها الطريقة المعتمدة في الدولة أو رابطة العالم الإسلامي. <b>أسماء المدن:</b> <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).</li>
         <li><b>الترجمة الإنجليزية:</b> معاني القرآن من <a href="https://quranenc.com/ar/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a> (رواد، الإصدار <bdi dir="ltr">1.0.22</bdi>)، والأحاديث من <a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>، وحصن المسلم من مؤسسة أصول.</li>
       </ul>
     </details>
@@ -920,7 +952,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         <li><b>Mushaf:</b> QPC V1 Font by <a href="https://qurancomplex.gov.sa" target="_blank" rel="noopener">King Fahd Glorious Quran Printing Complex</a>; page layout from <a href="https://qul.tarteel.ai/resources/font/qpc-v1-font?tab=licence" target="_blank" rel="noopener">QUL</a> (CC BY 4.0).</li>
         <li><b>Recitation:</b> Al-Husary, <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a>, with a backup source if it is unavailable. <b>Tafsir:</b> Al-Sa‘di, <a href="https://qul.tarteel.ai" target="_blank" rel="noopener">QUL</a>. <b>Quran text:</b> <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>.</li>
         <li><b>Hadiths:</b> from Sahih al-Bukhari and Sahih Muslim, exact wording and numbers; texts of both Sahihs from <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noopener">hadith-api</a>.</li>
-        <li><b>Adhkar:</b> “Hisn al-Muslim” by al-Qahtani. <b>Prayer times and date:</b> Umm al-Qura.</li>
+        <li><b>Adhkar:</b> “Hisn al-Muslim” by al-Qahtani. <b>Date:</b> Umm al-Qura calendar. <b>Prayer times:</b> Umm al-Qura in Saudi Arabia; elsewhere the country’s recognized method or the Muslim World League. <b>City names:</b> <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).</li>
         <li><b>English:</b> Quran meanings from <a href="https://quranenc.com/en/browse/english_rwwad" target="_blank" rel="noopener">QuranEnc.com</a> (Rowwad, version 1.0.22); hadiths from <a href="https://sunnah.com" target="_blank" rel="noopener">Sunnah.com</a>; Fortress of the Muslim, Osoul Foundation.</li>
       </ul>
     </details>
@@ -997,6 +1029,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <script src="js/data.js"></script>
   <!-- الترجمة الإنجليزية: تُحمَّل في الواجهة الإنجليزية فقط -->
   <script>try{if(localStorage.getItem("lang")==="en")document.write('<script src="js/en-trans.js"><\/script>');}catch(e){}</script>
+<script src="js/tzplaces.js"></script>
 <script src="js/app.js"></script>
 
 </body>

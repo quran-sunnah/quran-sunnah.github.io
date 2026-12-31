@@ -2241,6 +2241,7 @@ body.night #bottomNav .nav-dot{ box-shadow:0 0 0 2px #0f172a; }
 .update-bar .ub-go{ width:auto; margin:0; padding:7px 14px; border-radius:10px; background:#fff; color:#0f766e; border:0; font-weight:700; }
 .update-bar .ub-x{ width:auto; margin:0; padding:4px 8px; background:transparent; color:#fff; border:0; font-size:16px; }
 .install-done{ display:block; margin-top:8px; font-size:14px; }
+.install-done[hidden], #installRowBtn[hidden]{ display:none !important; } /* لا يظهر «مثبّت» وزر التثبيت معًا */
 .inapp-msg{ margin:0 0 8px; line-height:1.8; }
 .inapp-note{ margin:8px 0 0; font-size:13px; opacity:.8; }
 .inapp-btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
@@ -2694,3 +2695,28 @@ body.night .hifz-panel{ background:#111827; }
 #mrHifzBtn.on{ background:transparent !important; color:inherit !important; outline:2px solid currentColor; outline-offset:-2px; }
 .rec-row .rec-play, .rec-row .rec-del{ background:transparent !important; color:inherit !important; border:1px solid rgba(128,128,128,.35) !important; }
 #hifzRecBtn.rec-on{ background:transparent !important; color:inherit !important; border:2px solid currentColor !important; }
+
+/* 📍 مكان المواقيت */
+.place-line{ display:flex; width:auto; min-height:0; align-items:center; justify-content:center; gap:8px; flex-wrap:nowrap; max-width:100%; margin:2px auto 8px; padding:8px 14px; border:1px solid rgba(74,127,181,.3); border-radius:999px; background:var(--card); color:inherit; font:600 14px 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+.place-line .pl-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.place-line .pl-change{ flex:0 0 auto; color:#2563eb; font-weight:700; }
+body.night .place-line .pl-change{ color:#93c5fd; }
+.place-note{ margin:0 auto 10px; text-align:center; font-size:13px; opacity:.8; }
+.place-sheet .pl-gps{ width:100%; margin:0 0 10px; }
+.place-sheet .pl-list{ display:flex; flex-direction:column; gap:6px; }
+.place-sheet .pl-item{ display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:start; padding:10px 12px; border:1px solid rgba(0,0,0,.08); border-radius:12px; background:var(--card); color:inherit; font:500 15px 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+body.night .place-sheet .pl-item{ border-color:rgba(255,255,255,.1); }
+.place-sheet .pl-c{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.place-sheet .pl-k{ flex:0 0 auto; max-width:45%; font-size:13px; opacity:.7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.place-sheet .pl-hint, .place-sheet .pl-empty{ font-size:13px; opacity:.75; text-align:center; margin:10px 0 0; }
+/* ⏱ تعديل المواقيت بالدقائق */
+.settings .padj-open{ width:100%; box-sizing:border-box; text-align:start; margin:0; padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,.15); background:var(--card); color:var(--text); font:500 15px 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+body.night .settings .padj-open{ border-color:rgba(255,255,255,.2); }
+.padj .padj-note{ font-size:13px; opacity:.8; margin:0 0 10px; text-align:center; }
+.padj-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 4px; border-bottom:1px solid rgba(0,0,0,.06); }
+body.night .padj-row{ border-color:rgba(255,255,255,.08); }
+.padj-name{ font-weight:600; min-width:0; }
+.padj-ctl{ display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+.padj-b{ width:40px; height:40px; margin:0; padding:0; border-radius:12px; border:1px solid rgba(74,127,181,.35); background:var(--card); color:inherit; font:700 20px/1 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+.padj-v{ min-width:58px; text-align:center; font-weight:700; }
+.padj-reset{ display:block; margin:14px auto 0; }
