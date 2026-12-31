@@ -6124,7 +6124,7 @@ function renderWeekCard(){
 function shareApp(){
   // «?s=app» يجعل واتساب وتيليجرام يجلبان معاينة الرابط الحالية بدل نسخة قديمة محفوظة عندهم
   const url = location.origin + location.pathname.replace(/index\.html$/, "") + "?s=app3";
-  const text = "تطبيق «القرآن الكريم والسنة النبوية»: المصحف الشريف مع التلاوة والتفسير، والأذكار والأدعية، وأحاديث نبوية من صحيح البخاري ومسلم، ويعمل دون إنترنت.";
+  const text = "تطبيق «القرآن الكريم والسنة النبوية»: المصحف الشريف مع التلاوة والتفسير، والأذكار والأدعية، وأحاديث نبوية من صحيحي البخاري ومسلم، ويعمل دون إنترنت.";
   if (navigator.share) {
     navigator.share({ title: "القرآن الكريم والسنة النبوية", text, url }).catch(err => {
       if (err && err.name !== "AbortError") copyToClipboard(text + "\n" + url);
@@ -6937,22 +6937,24 @@ function installSteps(){
   const url = location.origin + location.pathname;
   const wrap = document.createElement("div");
   wrap.className = "ios-steps";
+  const en = currentLang() === "en", L = (a, e) => en ? e : a;
   if (inAppBrowser()) {
-    wrap.innerHTML = '<p class="inapp-msg">فتحت الرابط من داخل تطبيق آخر، وهذا المتصفح لا يسمح بالتثبيت. افتح الرابط في '
-      + (isIOS() ? '<b>Safari</b>' : '<b>Chrome</b>') + ' ثم ثبّت التطبيق.</p>'
+    wrap.innerHTML = '<p class="inapp-msg">' + L('فتحت الرابط من تطبيق آخر لا يسمح بالتثبيت. افتحه في ', 'You opened the link inside another app that does not allow installing. Open it in ')
+      + (isIOS() ? '<b>Safari</b>' : '<b>Chrome</b>') + L(' ثم ثبّت التطبيق.', ', then install the app.') + '</p>'
       + (isIOS()
-        ? '<ol><li>اضغط <b>«…»</b> أو زر المشاركة أعلى الشاشة أو أسفلها.</li><li>اختر <b>«فتح في Safari»</b> أو «فتح في المتصفح».</li></ol>'
-        : '<ol><li>اضغط الزر بالأسفل لفتح الرابط في Chrome.</li><li>أو اضغط <b>⋮</b> ثم «فتح في المتصفح».</li></ol>')
+        ? L('<ol><li>اضغط <b>«…»</b> أو زر المشاركة.</li><li>اختر <b>«فتح في Safari»</b>.</li></ol>', '<ol><li>Tap <b>“…”</b> or the Share button.</li><li>Choose <b>“Open in Safari”</b>.</li></ol>')
+        : L('<ol><li>اضغط الزر بالأسفل لفتحه في Chrome.</li><li>أو اضغط <b>⋮</b> ثم «فتح في المتصفح».</li></ol>', '<ol><li>Tap the button below to open it in Chrome.</li><li>Or tap <b>⋮</b>, then “Open in browser”.</li></ol>'))
       + '<div class="inapp-btns">'
-      + (isAndroid() ? '<a class="inapp-go" href="intent://' + url.replace(/^https?:\/\//, "") + '#Intent;scheme=https;package=com.android.chrome;end">فتح في Chrome</a>' : '')
-      + '<button type="button" class="inapp-copy">نسخ الرابط</button></div>';
+      + (isAndroid() ? '<a class="inapp-go" href="intent://' + url.replace(/^https?:\/\//, "") + '#Intent;scheme=https;package=com.android.chrome;end">' + L('فتح في Chrome', 'Open in Chrome') + '</a>' : '')
+      + '<button type="button" class="inapp-copy">' + L('نسخ الرابط', 'Copy link') + '</button></div>';
     wrap.querySelector(".inapp-copy").onclick = () => copyToClipboard(url);
   } else if (isIOS()) {
-    wrap.innerHTML = '<ol><li>اضغط زر <b>المشاركة</b> (مربع فيه سهم للأعلى)، أو <b>«…»</b> ثم «مشاركة».</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b>.</li></ol><p class="inapp-note">يعمل في Safari، وفي Chrome على الإصدارات الحديثة.</p>';
+    wrap.innerHTML = L('<ol><li>اضغط زر <b>المشاركة</b>.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li></ol><p class="inapp-note">يعمل في Safari، وفي إصدارات Chrome الحديثة.</p>',
+      '<ol><li>Tap the <b>Share</b> button.</li><li>Choose <b>“Add to Home Screen”</b>, then “Add”.</li></ol><p class="inapp-note">Works in Safari and in recent versions of Chrome.</p>');
   } else if (isAndroid()) {
-    wrap.innerHTML = '<ol><li>افتح قائمة المتصفح <b>⋮</b>.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li></ol>';
+    wrap.innerHTML = L('<ol><li>افتح قائمة المتصفح <b>⋮</b>.</li><li>اختر <b>«تثبيت التطبيق»</b>.</li></ol>', '<ol><li>Open the browser menu <b>⋮</b>.</li><li>Choose <b>“Install app”</b>.</li></ol>');
   } else {
-    wrap.innerHTML = '<ol><li>في Chrome أو Edge اضغط أيقونة <b>التثبيت</b> في نهاية شريط العنوان.</li><li>أو افتح القائمة ثم <b>«تثبيت التطبيق»</b>.</li></ol>';
+    wrap.innerHTML = L('<ol><li>في Chrome أو Edge اضغط أيقونة <b>التثبيت</b> في شريط العنوان.</li><li>أو من القائمة اختر <b>«تثبيت التطبيق»</b>.</li></ol>', '<ol><li>In Chrome or Edge, click the <b>install</b> icon in the address bar.</li><li>Or choose <b>“Install app”</b> from the menu.</li></ol>');
   }
   openSheet("تثبيت التطبيق", wrap);
 }
@@ -7319,16 +7321,26 @@ function onQiblaOrient(e){
 }
 function qiblaPermHelp(){
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const steps = ios ? [
-    "أغلقي التطبيق أو صفحة Safari تمامًا (اسحبيه من قائمة التطبيقات المفتوحة) ثم افتحيه من جديد.",
-    "ادخلي مواقيت الصلاة واضغطي «تشغيل البوصلة»، وعند ظهور السؤال اختاري «سماح».",
-    "إن لم يظهر السؤال: الإعدادات ← Safari ← متقدم ← بيانات مواقع الويب، احذفي بيانات الموقع quran-sunnah.github.io ثم أعيدي المحاولة (سيُحذف معها تقدّمك المحفوظ في التطبيق، فاحفظي نسخة احتياطية من الإعدادات أولًا).",
-    "وتأكدي من: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← معايرة البوصلة (ضمن خدمات النظام) مفعّلة."
+  const en = currentLang() === "en";
+  const steps = ios ? (en ? [
+    "Fully close Safari or the app, then open it again.",
+    "Open Prayer times, tap “Start compass”, then choose “Allow”.",
+    "If no prompt appears: Settings → Safari → Advanced → Website Data, delete quran-sunnah.github.io, then try again. Save a backup first, because this erases your progress.",
+    "Also make sure “Compass Calibration” is on: Settings → Privacy & Security → Location Services → System Services."
   ] : [
-    "افتحي إعدادات المتصفح (Chrome أو سامسونج) ← إعدادات المواقع ← أجهزة الاستشعار الحركية، واسمحي بها للموقع quran-sunnah.github.io.",
-    "أو اضغطي على رمز القفل بجانب الرابط أعلى المتصفح ← الأذونات ← أجهزة الاستشعار ← سماح.",
-    "ثم أعيدي تحميل الصفحة واضغطي «تشغيل البوصلة»."
-  ];
+    "أغلق Safari أو التطبيق تمامًا، ثم افتحه من جديد.",
+    "افتح مواقيت الصلاة، واضغط «تشغيل البوصلة»، ثم اختر «سماح».",
+    "إن لم يظهر طلب الإذن: الإعدادات ← Safari ← متقدم ← بيانات مواقع الويب، واحذف بيانات quran-sunnah.github.io ثم أعد المحاولة. احفظ نسخة احتياطية أولًا، لأن الحذف يمحو تقدّمك.",
+    "وتأكد أن «معايرة البوصلة» مفعّلة: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← خدمات النظام."
+  ]) : (en ? [
+    "In your browser settings: Site settings → Motion sensors, and allow them for quran-sunnah.github.io.",
+    "Or tap the lock icon next to the address → Permissions → Sensors → Allow.",
+    "Then reload the page and tap “Start compass”."
+  ] : [
+    "في إعدادات المتصفح: إعدادات المواقع ← أجهزة الاستشعار الحركية، واسمح بها لموقع quran-sunnah.github.io.",
+    "أو اضغط رمز القفل بجانب الرابط ← الأذونات ← أجهزة الاستشعار ← سماح.",
+    "ثم أعد تحميل الصفحة واضغط «تشغيل البوصلة»."
+  ]);
   const wrap = document.createElement("div");
   wrap.className = "qibla-help";
   const p = document.createElement("p");
@@ -7337,7 +7349,7 @@ function qiblaPermHelp(){
   steps.forEach(t => { const li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
   const note = document.createElement("p");
   note.className = "tf-range";
-  note.textContent = "وإلى أن تفعّليه: استخدمي درجة القبلة الظاهرة مع تطبيق البوصلة في جوالك.";
+  note.textContent = "إلى أن تفعّله، استخدم درجة القبلة الظاهرة مع تطبيق البوصلة في جوالك.";
   wrap.append(p, ol, note);
   openSheet("🧭 السماح باستخدام البوصلة", wrap);
 }
