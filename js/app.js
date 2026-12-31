@@ -5330,6 +5330,11 @@ function showMoreQuranHits(){
   }
 }
 let flashAyah = null;
+/* فتح الصفحة من صورة الورد: من نافذة التدبّر أو الحفظ يفتح المصحف بشريط ذلك الورد */
+function cropOpen(el, s, a){
+  if (el && el.closest) { if (el.closest(".tad-full")) pendingCtx = "tad"; else if (el.closest(".hifz-full")) pendingCtx = "hifz"; }
+  openMushafAtAyah(s, a);
+}
 function openMushafAtAyah(s, a){
   const p = recite.index && recite.index[s * 1000 + a];
   if (!p) return;
@@ -5709,28 +5714,56 @@ function tadWhereShort(pages){
   return pages.length > 1 ? tsbL("صفحة ", "Page ") + toArabicDigits(pages[0]) + "–" + toArabicDigits(pages[pages.length - 1]) : tsbL("صفحة ", "Page ") + toArabicDigits(pages[0]);
 }
 function tadActive(){
-  const t = getTad(); if (!t || t.last === todayKey()) return null;
+  const t = getTad(); if (!t) return null;
   const finished = tadPageUnit(t.unit) ? t.pos > MUSHAF_PAGES : t.pos >= TOTAL_AYAT;
   return finished ? null : t;
 }
+/* شريط الورد في المصحف: للتدبّر «تدبّرت ✓» وللحفظ «حفظت ✓» */
+function planBarInfo(){
+  if (mushafCtx === "tad") {
+    const t = tadActive(); if (!t) return null;
+    const pages = tadWirdPages(t);
+    return { pages, today: t.last === todayKey(), done: tadDoneFromReader, lab: tsbL("ورد التدبّر: ", "Tadabbur: "), end: tsbL("انتهى ورد التدبّر", "Tadabbur portion done"), btn: tsbL("تدبّرت ✓", "Done ✓") };
+  }
+  if (mushafCtx === "hifz") {
+    const h = getHifz(); if (!h) return null;
+    const seq = hifzSeq(h), nw = hifzNew(h, seq); if (!nw) return null;
+    const pages = []; for (let k = nw[0]; k < nw[1]; k++) { const pg = hifzPageOf(seq, k); if (pg && pages.indexOf(pg) < 0) pages.push(pg); }
+    return { pages, today: h.last === todayKey(), done: hifzDoneFromReader, lab: tsbL("ورد الحفظ: ", "Memorization: "), end: tsbL("انتهى ورد الحفظ", "Memorization portion done"), btn: tsbL("حفظت ✓", "Memorized ✓") };
+  }
+  return null;
+}
+let planBarWait = false;
 function updateTadBar(p){
   const reader = document.getElementById("mushafReader"); if (!reader) return;
   let bar = document.getElementById("tadBar");
-  const t = mushafCtx === "tad" ? tadActive() : null;
-  let pages = null;
-  if (t) { try { if (typeof HZA === "undefined" && !tadPageUnit(t.unit)) throw 0; pages = tadWirdPages(t); } catch (e) { pages = null; } }
-  if (!t || !pages || !pages.length) { if (bar) { bar.remove(); try { fitMushafPage(); } catch (e) {} } return; }
+  const drop = () => { if (bar) { bar.remove(); try { fitMushafPage(); } catch (e) {} } };
+  if (mushafCtx !== "tad" && mushafCtx !== "hifz") return drop();
+  if (typeof MUSHAF_AYAT === "undefined" || !recite.index) {
+    // بيانات الآيات لم تُحمَّل بعد: نحمّلها ثم نُظهر الشريط
+    if (!planBarWait) { planBarWait = true; loadAyatData().then(() => { buildAyatIndex(); planBarWait = false; updateTadBar(mushafPage); }).catch(() => { planBarWait = false; }); }
+    return;
+  }
+  let info = null; try { info = planBarInfo(); } catch (e) { info = null; }
+  if (!info || !info.pages.length) return drop();
+  // بعد إنجاز ورد اليوم: لا يظهر الشريط إلا إذا فتح المستخدم ورد الغد نفسه ليتقدّم
+  if (info.today && info.pages.indexOf(p) < 0) return drop();
   if (!bar) {
     bar = document.createElement("div"); bar.id = "tadBar"; bar.className = "tad-bar";
     bar.innerHTML = '<span class="tb-l"></span><button type="button" class="tb-done"></button>';
-    bar.querySelector(".tb-done").onclick = tadDoneFromReader;
     const bottom = reader.querySelector(".mr-bottom");
     if (bottom) reader.insertBefore(bar, bottom); else reader.appendChild(bar);
   }
-  const after = p > pages[pages.length - 1];
+  bar.querySelector(".tb-done").onclick = info.done;
+  const after = p > info.pages[info.pages.length - 1];
   bar.classList.toggle("after", after);
-  bar.querySelector(".tb-l").textContent = after ? tsbL("انتهى ورد التدبّر", "Today's tadabbur portion is done") : tsbL("ورد التدبّر: ", "Tadabbur: ") + tadWhereShort(pages);
-  bar.querySelector(".tb-done").textContent = tsbL("تدبّرت ✓", "Done ✓");
+  bar.querySelector(".tb-l").textContent = after ? info.end : info.lab + tadWhereShort(info.pages);
+  bar.querySelector(".tb-done").textContent = info.btn;
+  try { fitMushafPage(); } catch (e) {}
+}
+function hifzDoneFromReader(){
+  hifzDone();
+  const bar = document.getElementById("tadBar"); if (bar) bar.remove();
   try { fitMushafPage(); } catch (e) {}
 }
 function tadDoneFromReader(){
@@ -5977,7 +6010,7 @@ function mushafCrops(list, opts = {}){
   let html = "";
   [...byPage.keys()].sort((x, y) => x - y).forEach(p => {
     const items = byPage.get(p), [s0, a0] = items[0];
-    html += `<div class="tcrop" data-p="${p}" data-ay="${items.map(x => x.join(":")).join(",")}" data-whole="${opts.whole ? 1 : ""}" role="img" aria-label="صفحة ${p}" onclick="openMushafAtAyah(${s0},${a0})"><div class="mr-txt tc-box" dir="rtl" data-noi18n></div></div>
+    html += `<div class="tcrop" data-p="${p}" data-ay="${items.map(x => x.join(":")).join(",")}" data-whole="${opts.whole ? 1 : ""}" role="img" aria-label="صفحة ${p}" onclick="cropOpen(this,${s0},${a0})"><div class="mr-txt tc-box" dir="rtl" data-noi18n></div></div>
       ${opts.noCaption ? "" : `<small class="hz-pg">صفحة ${toArabicDigits(p)} من مصحف المدينة · اضغط لفتح الصفحة كاملة</small>`}`;
   });
   clearTimeout(tcropT); tcropT = setTimeout(hydrateTxtCrops, 0);
@@ -6040,7 +6073,7 @@ function mushafCropsImg(list, opts = {}){
     top = Math.max(0, top - dy * 0.35); bottom = Math.min(H, bottom + dy * 0.35);
     const ch = bottom - top;
     const [s0, a0] = items[0];
-    html += `<div class="mcrop" style="aspect-ratio:1000/${ch.toFixed(0)}" role="img" aria-label="صفحة ${p}" onclick="openMushafAtAyah(${s0},${a0})">
+    html += `<div class="mcrop" style="aspect-ratio:1000/${ch.toFixed(0)}" role="img" aria-label="صفحة ${p}" onclick="cropOpen(this,${s0},${a0})">
       <img src="${mushafSrc(p)}" loading="lazy" alt="" style="margin-top:-${(top / 10).toFixed(2)}%">
       <svg viewBox="0 ${top.toFixed(0)} 1000 ${ch.toFixed(0)}" preserveAspectRatio="none">${opts.whole ? "" : polys}</svg></div>
       ${opts.noCaption ? "" : `<small class="hz-pg">صفحة ${toArabicDigits(p)} من مصحف المدينة · اضغط لفتح الصفحة كاملة</small>`}`;
@@ -6191,7 +6224,7 @@ function hifzDone(){
   h.pos = nw[1];
   if (far) h.far = far[1];
   saveHifz(h); renderHifzCard(); updateQuranTiles();
-  if (typeof showToast === "function") showToast("✅ بارك الله في حفظك");
+  if (typeof showToast === "function") showToast("بارك الله في حفظك");
 }
 function hifzRangeOf(kind){
   const h = getHifz(); if (!h) return null;
@@ -7370,17 +7403,9 @@ function installAvailable(){
   if (isStandalone()) return false;
   return !!_installEvt || isIOS() || isAndroid() || inAppBrowser();
 }
-/* الإخفاء: أول مرة تعود البطاقة بعد 30 يومًا، والثانية نهائيًا */
+/* البطاقة تظهر لكل من يفتح الرابط دون تثبيت، وتختفي بعد التثبيت؛ زر الإغلاق يخفيها لهذه الزيارة فقط */
 function installCardDismissed(){
-  try {
-    if (localStorage.getItem("appInstalled") === "1") return true;
-    const n = +localStorage.getItem("installDismissN") || (localStorage.getItem("installDismissed") === "1" ? 1 : 0);
-    if (!n) return false;
-    if (n >= 2) return true;
-    let t = +localStorage.getItem("installDismissT") || 0;
-    if (!t) { t = Date.now(); localStorage.setItem("installDismissT", String(t)); localStorage.setItem("installDismissN", "1"); }
-    return Date.now() - t < 30 * 86400000;
-  } catch (e) { return false; }
+  try { return sessionStorage.getItem("installHide") === "1"; } catch (e) { return false; }
 }
 function renderInstallCard(){
   const c = document.getElementById("installCard");
@@ -7389,11 +7414,7 @@ function renderInstallCard(){
   if (row && done) { const st = isStandalone(); row.hidden = st; done.hidden = !st; }
 }
 function dismissInstall(){
-  try {
-    const n = (+localStorage.getItem("installDismissN") || (localStorage.getItem("installDismissed") === "1" ? 1 : 0)) + 1;
-    localStorage.setItem("installDismissN", String(n));
-    localStorage.setItem("installDismissT", String(Date.now()));
-  } catch (e) {}
+  try { sessionStorage.setItem("installHide", "1"); } catch (e) {}
   renderInstallCard();
 }
 function installSteps(){
