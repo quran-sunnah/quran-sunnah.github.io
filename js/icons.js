@@ -100,7 +100,7 @@ else fillIcons();
    (لا يمس نصوص القرآن والأحاديث والأذكار)
    ========================================================= */
 const EMOJI_ICON = {
-  "✅":"circle-check","🎙️":"mic","🎙":"mic","🎨":"palette","🌱":"sprout","📗":"book-check","📙":"hisn","📔":"asma","📖":"quran","📅":"calendar-days","📆":"calendar","🌙":"evening",
+  "✅":"circle-check","🎙️":"mic","🎙":"mic","🎨":"contrast","👓":"zoom-in","📥":"download","🌱":"sprout","📗":"book-check","📙":"hisn","📔":"asma","📖":"quran","📅":"calendar-days","📆":"calendar","🌙":"evening",
   "🎉":"party-popper","📿":"tasbeeh","📘":"book-text","🎧":"headphones","📊":"chart-column","⏲":"timer","🔁":"repeat",
   "🕰️":"clock","🕰":"clock","⏰":"clock","⭐":"star","☆":"star","★":"star","📋":"copy","🤲":"dua","⚠️":"triangle-alert","⚠":"triangle-alert","🕌":"prayer",
   "🌟":"sparkles","✨":"sparkles","🙈":"eye-off","📍":"map-pin","🌅":"morning","🔍":"search","📴":"wifi-off","🔖":"bookmark",
