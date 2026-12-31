@@ -2403,10 +2403,15 @@ function getPlace(){
   const p = lsJSON("prayerPlace", null, isLoc);
   if (p) return p;
   const g = lsJSON("lastLoc", null, isLoc);          // من سمح بالموقع سابقًا يبقى موقعه كما هو
-  if (g) { const t = tzPlace(); return { lat: g.lat, lon: g.lon, cc: g.cc || (t && t.cc) || "", src: "gps" }; }
+  if (g) {
+    const t = tzPlace(), m = { lat: g.lat, lon: g.lon, cc: g.cc || (t && t.cc) || "", src: "gps", tz: tzName() };
+    try { localStorage.setItem("prayerPlace", JSON.stringify(m)); } catch (e) {}   // تُحفظ المنطقة الزمنية لمعرفة السفر لاحقًا
+    return m;
+  }
   return tzPlace();
 }
 function setPlace(p){
+  p.tz = tzName();
   try {
     localStorage.setItem("prayerPlace", JSON.stringify(p));
     if (p.src !== "tz") localStorage.setItem("lastLoc", JSON.stringify({ lat: p.lat, lon: p.lon }));
@@ -2463,8 +2468,14 @@ function renderPlaceLine(p){
   el.append(nm, ch);
   const note = document.getElementById("placeNote");
   if (note) {
-    note.hidden = !(p && p.src === "tz");
-    note.textContent = L("مواقيت تقريبية حسب " + placeName(p) + " — اختر مدينتك", "Approximate times for " + placeName(p) + " — choose your city");
+    // من سافر وتغيّرت ساعة جواله إلى منطقة زمنية أخرى: تنبيه لتحديث المدينة (دون طلب الموقع تلقائيًا)
+    const moved = !!(p && p.src !== "tz" && p.tz && tzName() && p.tz !== tzName());
+    note.hidden = !(p && (p.src === "tz" || moved));
+    note.classList.toggle("travel", moved);
+    note.onclick = moved ? openPlaceSheet : null;
+    note.textContent = moved
+      ? L("يبدو أنك في منطقة زمنية أخرى — اضغط هنا لتحديث مدينتك", "You seem to be in another time zone — tap here to update your city")
+      : L("مواقيت تقريبية حسب " + placeName(p) + " — اختر مدينتك", "Approximate times for " + placeName(p) + " — choose your city");
   }
 }
 function getPrayerTimes() {

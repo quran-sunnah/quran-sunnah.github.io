@@ -2720,3 +2720,6 @@ body.night .padj-row{ border-color:rgba(255,255,255,.08); }
 .padj-b{ width:40px; height:40px; margin:0; padding:0; border-radius:12px; border:1px solid rgba(74,127,181,.35); background:var(--card); color:inherit; font:700 20px/1 'IBM Plex Arabic',sans-serif; cursor:pointer; }
 .padj-v{ min-width:58px; text-align:center; font-weight:700; }
 .padj-reset{ display:block; margin:14px auto 0; }
+.place-note.travel{ display:table; padding:8px 12px; border-radius:12px; background:#fef3c7; color:#92400e; font-weight:600; opacity:1; cursor:pointer; }
+body.night .place-note.travel{ background:#422006; color:#fde68a; }
+.place-note.travel[hidden]{ display:none; }
