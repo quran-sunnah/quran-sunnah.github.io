@@ -6259,16 +6259,16 @@ function occasionsFor(now){
       else if (mins >= P.Maghrib - 30 && mins < P.Maghrib) list.push(H.d % 2
         ? remH({ ic:"evening", t:"تعجيل الفطر", c:"amber", pr: 1 }, "siyam", "(1957)")
         : remH({ ic:"evening", t:"فرحة الصائم", c:"amber", pr: 1, cut:["، وإذا لقي", ", and the other"] }, "siyam", "(1904)", "للصائم فرحتان", "There are two pleasures"));
-      else if ((H.d >= 21 && mins < P.Fajr - 60) || (H.d >= 20 && mins >= P.Maghrib)) list.push(remH({ ic:"star", t:"العشر الأواخر", c:"purple", pr: 1 }, "siyam", "(2017)"));
+      else if ((H.d >= 21 && mins < P.Fajr - 60) || (H.d >= 20 && mins >= P.Maghrib && !(T && T.m === 10))) list.push(remH({ ic:"star", t:"العشر الأواخر", c:"purple", pr: 1 }, "siyam", "(2017)"));
     }
-    if (H.m === 10 && H.d === 1) list.push({ ic:"party-popper", t:"عيد الفطر مبارك", s:"تقبّل الله منا ومنكم", c:"amber", pr: 1 });
+    if (H.m === 10 && H.d === 1) list.push({ ic:"party-popper", t:"عيد الفطر مبارك", s:"تقبّل الله منا ومنكم", c:"amber", pr: 1, go: () => openReminderHadith("dhikr", "(2137)", "عيد الفطر مبارك") });
     const mornOnly = (() => { const P = dayPrayerMins(), mins = h * 60 + now.getMinutes(); return mins >= P.Fajr && mins < P.Dhuhr; })(); // تذكيرات الشهور: من الفجر إلى الظهر
     if (H.m === 10 && H.d >= 2 && mornOnly) list.push({ ic:"sprout", t:"ست من شوال", s:"صيام التطوع", c:"teal", go: () => openReminderHadith("siyam", "(1164)", "ست من شوال") });
     if (H.m === 1 && H.d !== 9 && H.d !== 10 && mornOnly) list.push(remH({ ic:"leaf", t:"شهر الله المحرم", c:"teal", cut:["، وأفضل الصلاة", ", and the most"] }, "siyam", "(1163)"));
     if (H.m === 8 && H.d <= 28 && mornOnly) list.push(remH({ ic:"leaf", t:"شهر شعبان", c:"teal" }, "siyam", "(1969)", "وما رأيته", "did not see him fasting"));
     if ((H.d === 1 || H.d === 12 || H.d === 22) && H.m !== 9 && !noFast(H) && mornOnly) list.push(remH({ ic:"leaf", t:"صيام ثلاثة أيام من الشهر", c:"blue", cut:["، وركعتي", "; (2)"] }, "siyam", "(1981)"));
     if (H.m === 12 && H.d <= 9) list.push({ ic:"sparkles", t: H.d === 9 ? "يوم عرفة" : "عشر ذي الحجة", s: H.d === 8 ? "غدًا يوم عرفة: صيامه والإكثار من الدعاء" : H.d === 9 ? "صيامه، والإكثار من الدعاء والذكر" : "فضل العمل الصالح والذكر، وصيام يوم عرفة", c:"amber", pr: 1, wide: true, go: () => openSeasonSheet("dhulhijja", H) });
-    if (H.m === 12 && H.d === 10) list.push({ ic:"party-popper", t:"عيد الأضحى مبارك", s:"تقبّل الله منا ومنكم", c:"amber", pr: 1 });
+    if (H.m === 12 && H.d === 10) list.push({ ic:"party-popper", t:"عيد الأضحى مبارك", s:"تقبّل الله منا ومنكم", c:"amber", pr: 1, go: () => openReminderHadith("dhikr", "(2137)", "عيد الأضحى مبارك") });
     if (H.m === 12 && H.d >= 11 && H.d <= 13) list.push(remH({ ic:"prayer", t:"أيام التشريق", c:"teal", pr: 1 }, "hajj", "(1141)"));
   }
   // صيام التطوع: التذكير من فجر اليوم السابق إلى فجر يوم الصيام
@@ -6288,11 +6288,14 @@ function occasionsFor(now){
     }
   } catch (e) {}
   // ذكر اليوم من أحاديث الصحيحين (يتغيّر كل يوم) — يظهر إذا خلا الشريط، وفي وقتيه الثابتين كل يوم
-  let dhikrTime = false;
+  let dhikrTime = false, eidNight = false;
   try { // ذكر اليوم ثابت يوميًا: من الفجر إلى الشروق، ومن العصر إلى المغرب (وفي رمضان إلى ما قبل المغرب بنصف ساعة)
     const P = dayPrayerMins(), mins = h * 60 + now.getMinutes();
     const pc = getCachedPrayers() || {}, sr = pc.Sunrise ? toMinutes(pc.Sunrise) : NaN, sunrise = isNaN(sr) ? P.Fajr + 90 : sr;
     dhikrTime = (mins >= P.Fajr && mins < sunrise) || (mins >= P.Asr && mins < P.Maghrib - (H && H.m === 9 ? 30 : 0));
+    // ليلة عيد الفطر: من مغرب آخر يوم من رمضان إلى شروق يوم العيد — «أحب الكلام إلى الله أربع…» مسلم (2137)
+    eidNight = (T && T.m === 10 && T.d === 1 && mins >= P.Maghrib) || (H && H.m === 10 && H.d === 1 && mins < sunrise);
+    if (eidNight) dhikrTime = true;
   } catch (e) {}
   if (list.length === 0 || dhikrTime) {
     const D = [
@@ -6313,7 +6316,7 @@ function occasionsFor(now){
       { t:"فضل ذكر الله", r:"(6407)" }
     ];
     let day = 0; try { day = hadithDayNumber(); } catch (e) {}
-    const eid = H && ((H.m === 10 && H.d === 1) || (H.m === 12 && H.d === 10)); // يوم العيد: «أحب الكلام إلى الله أربع…» مسلم (2137)
+    const eid = eidNight || (H && ((H.m === 10 && H.d === 1) || (H.m === 12 && H.d === 10))); // يوم العيد: «أحب الكلام إلى الله أربع…» مسلم (2137)
     const d = eid ? D.find(x => x.r === "(2137)") : D[((day % D.length) + D.length) % D.length];
     list.push(remH({ ic:"tasbeeh", t:d.t, c:"teal" }, d.cat || "dhikr", d.r, d.f, d.e));
   }
