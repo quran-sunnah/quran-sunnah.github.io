@@ -180,7 +180,7 @@ const I18N_EN = {
   "🔔 تنبيه الاكتمال": "🔔 Completion alert", "بدون تنبيه": "No alert", "اهتزاز": "Vibrate", "صوت": "Sound",
   "📳 اهتزاز خفيف مع كل ضغطة": "📳 Light vibration on each tap", "مفعّل": "On", "متوقف": "Off",
   "🔤 حجم الخط": "🔤 Font size", "صغير": "Small", "متوسط (افتراضي)": "Medium (default)", "كبير": "Large",
-  "🌙 تعديل التاريخ الهجري": "🌙 Hijri date adjustment", "قبل يومين": "2 days earlier", "قبل يوم": "1 day earlier",
+  "🗓️ تعديل التاريخ الهجري": "🗓️ Hijri date adjustment", "قبل يومين": "2 days earlier", "قبل يوم": "1 day earlier",
   "بدون تعديل (تقويم أم القرى)": "No adjustment (Umm al-Qura)", "بعد يوم": "1 day later", "بعد يومين": "2 days later",
   "عرض التقويم الشهري ◀": "View monthly calendar ▶", "📅 التقويم": "📅 Calendar",
   "الشهر السابق": "Previous month", "الشهر التالي": "Next month",
