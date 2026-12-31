@@ -80,6 +80,13 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <div class="header-wrap">
   <header>
 <div class="hdr-title"><strong> القرآن الكريم والسنة النبوية</strong><small id="hdrDate" class="hdr-date"></small></div>
+  <div class="hdr-tsb">
+    <span class="tsb-title" aria-hidden="true" data-ic="tasbeeh"></span>
+    <button type="button" id="tsbMaxBtn" class="tsb-ic tsb-max" onclick="openMaxPicker()" aria-label="العدد">العدد</button>
+    <button type="button" id="zikrInfoBtn" class="tsb-ic tsb-fadl" onclick="openZikrInfo()" hidden>الفضل</button>
+    <button type="button" class="tsb-ic" onclick="openAddZikr()" aria-label="إضافة ذكر خاص"><span data-ic="plus"></span></button>
+    <button type="button" class="tsb-ic" onclick="resetTsb()" aria-label="تصفير العدّاد"><span data-ic="rotate-ccw"></span></button>
+  </div>
   <button class="header-btn" onclick="navigate('settings')" aria-label="الإعدادات"><span data-ic="settings"></span></button>
   </header>
     <!-- ✅ شريط الآيات -->
@@ -588,7 +595,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
 
     <div class="top-panel">
     
-<select id="zikr" onchange="changeZikr()">
+<select id="zikr" onchange="changeZikr()" hidden aria-hidden="true" tabindex="-1">
   <option value="">اختر الذكر</option>
   <option value="العدّاد الرقمي">العدّاد الرقمي</option>
   <option>لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.</option>
@@ -608,7 +615,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <option>اللهم صل وسلم على نبينا محمد.</option>
 </select>
 
-      <div id="zikrText" class="zikrText"></div>
+      <div class="tsb-zcard" id="zikrCard" role="button" tabindex="0" aria-haspopup="dialog" onclick="openZikrPicker()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZikrPicker();}"><div id="zikrText" class="zikrText"></div><span class="tsb-chev" aria-hidden="true" data-ic="chevron-down"></span></div>
    <div class="center">
   <div class="touch-wrapper">
     <div class="touch"
@@ -622,7 +629,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
         0
       </div>
 
-      <div class="touch-label">
+      <div class="touch-label" id="tsbLabel">
         للتسبيح
       </div>
 
@@ -637,34 +644,9 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <button class="count-btn" onclick="setMax(100)" aria-label="العدد 100" aria-pressed="false">100</button>
   <button class="count-btn" onclick="setMax(500)" aria-label="العدد 500" aria-pressed="false">500</button>
   <button class="count-btn" onclick="setMax(1000)" aria-label="العدد 1000" aria-pressed="false">1000</button>
-  <button type="button" id="zikrShareBtn" class="count-btn zikr-share-ic" hidden onclick="shareTasbihZikr()" aria-label="مشاركة الذكر صورة" title="مشاركة الذكر صورة"><span data-ic="share"></span></button>
 </div>
 
-    <div class="custom-row">
-      <input id="customZikrInput" type="text" placeholder="أضف ذكرًا خاصًا بك">
-      <button class="mini-btn" onclick="addCustomZikr()">＋ إضافة</button>
-      <button class="mini-btn" id="deleteCustomZikrBtn" style="display:none" onclick="deleteCustomZikr()">🗑️ حذف</button>
-    </div>  
-     
-
 </div>
-<!-- فضل الذكر: من الصحيحين بلفظه ورقمه -->
-<section id="zikrFadl" class="zikr-fadl" hidden aria-label="فضل الذكر" aria-roledescription="carousel">
-  <div class="zf-head"><span class="zf-label">فضل الذكر</span><span class="zf-count" aria-live="polite"></span></div>
-  <div class="zf-track" tabindex="0"></div>
-  <div class="zf-dots" role="tablist" aria-label="أحاديث الفضل"></div>
-</section>
-
-   <footer>
-  <button onclick="clearCount()">مسح العدّادات</button>
-
-  <!-- ✅ إجمالي الأذكار اليوم -->
-  <div id="todayTotal" class="stat-card" style="display:none;text-align:center;"></div>
-
-  <!-- ✅ بطاقات الإحصائيات -->
-  <div id="weeklyStats" class="weekly"></div>
-  <div id="tasbeehStats" class="stats"></div>
-</footer>
 
 </div> <!-- top-panel -->
 </div> <!-- tasbeehUI -->
@@ -918,7 +900,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <details class="about-src about-install">
       <summary>طريقة التثبيت</summary>
       <ul>
-        <li><b>آيفون وآيباد:</b> في Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
+        <li><b>آيفون وآيباد:</b> افتح الرابط في Safari، ثم «⋯»، ثم «مشاركة»، ثم «المزيد»، ثم «إضافة إلى الشاشة الرئيسية».</li>
         <li><b>أندرويد:</b> في Chrome اضغط القائمة (⋮)، ثم «تثبيت التطبيق».</li>
         <li><b>الحاسوب:</b> في Chrome أو Edge اضغط أيقونة التثبيت في شريط العنوان.</li>
         <li><b>ماك في Safari:</b> من قائمة «ملف» اختر «إضافة إلى Dock».</li>
@@ -959,7 +941,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <details class="about-src about-install">
       <summary>How to install</summary>
       <ul>
-        <li><b>iPhone and iPad:</b> in Safari, tap Share, then “Add to Home Screen”.</li>
+        <li><b>iPhone and iPad:</b> open the link in Safari, then “⋯”, then “Share”, then “More”, then “Add to Home Screen”.</li>
         <li><b>Android:</b> in Chrome, tap the menu (⋮), then “Install app”.</li>
         <li><b>Computer:</b> in Chrome or Edge, click the install icon in the address bar.</li>
         <li><b>Mac in Safari:</b> from the File menu choose “Add to Dock”.</li>

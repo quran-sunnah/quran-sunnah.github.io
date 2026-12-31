@@ -533,15 +533,12 @@ try {
   if (v !== null) { if (localStorage.getItem(_n) === null) localStorage.setItem(_n, v); localStorage.removeItem(_o); }
 } catch (e) {}
 function changeZikr(){
-  updateCustomDeleteBtn();
-  updateZikrShareBtn();
-  updateZikrFadl();
   const s = document.getElementById('zikr');
 
   if (!s.value) {
     currentZikr = '';
     document.getElementById('zikrText').innerText = '';
-    count = 0; setTouchCount(0); updateMaxUI(); tasbeehRing();
+    count = 0; setTouchCount(0); updateMaxUI(); tasbeehRing(); updateTsbBar();
     return;
   }
 
@@ -555,6 +552,8 @@ function changeZikr(){
   updateZikrFade(true);
   updateMaxUI();
   tasbeehRing();
+  updateTsbBar();
+  requestAnimationFrame(() => { try { fitTsb(); } catch (e) {} });
 }
 /* مشاركة أذكار السبحة الجاهزة صورة (الذكر الخاص لا يُشارك) */
 const TASBIH_SRC = {
@@ -707,7 +706,7 @@ if (!currentZikr || currentZikr.trim() === '') {
   stats[today][currentZikr] = (stats[today][currentZikr] || 0) + 1;
   addHistory();
   localStorage.setItem('stats', JSON.stringify(stats));
-  showStats();
+  updateZikrToday();
 
   // 📳 اهتزاز قصير عند كل ٣٣ في عدّ المائة
   if (max === Infinity) {
@@ -783,6 +782,7 @@ function showStats(){
   renderWeekly();
   const el = document.getElementById('tasbeehStats');
   const totalEl = document.getElementById('todayTotal');
+  if (!el || !totalEl) { try { updateZikrToday(); } catch (e) {} return; }
   const todayStats = stats[today] || {};
 
   // لا توجد إحصائيات
@@ -1124,7 +1124,7 @@ pageTop();
   if (id === "favorites") {
     renderFavorites();
   }
-  if (id === "tasbeeh") setTimeout(() => { try { updateZikrFade(); } catch (e) {} }, 60);
+  if (id === "tasbeeh") { try { selectZikr(FREE_COUNTER); } catch (e) {} setTimeout(() => { try { updateZikrFade(); } catch (e) {} }, 60); }
   if (id === "quran") {
     renderMushafHome();
   }
@@ -1584,6 +1584,150 @@ if (window.matchMedia){
 /* =========================================================
    📿 السبحة: ذكر خاص
    ========================================================= */
+/* =========================================================
+   📿 السبحة: صفحة ثابتة — اختيار الذكر والفضل والإضافة والتصفير في الشريط العلوي
+   ========================================================= */
+function tsbL(a, e){ return currentLang() === "en" ? e : a; }
+function zikrLabel(v){
+  if (v === FREE_COUNTER) return tsbL("العدّاد الرقمي", "Digital counter");
+  return v;
+}
+function selectZikr(v){
+  const sel = document.getElementById("zikr"); if (!sel) return;
+  if (![...sel.options].some(o => o.value === v)) v = FREE_COUNTER;
+  sel.value = v;
+  changeZikr();
+}
+function isCustomZikr(v){ return getCustomZikr().indexOf(v) >= 0; }
+function updateTsbBar(){
+  const info = document.getElementById("zikrInfoBtn"), mb = document.getElementById("tsbMaxBtn");
+  const free = !currentZikr || currentZikr === FREE_COUNTER;
+  if (info) {
+    const custom = isCustomZikr(currentZikr);
+    const hasFadl = !free && !custom && zikrFadlList(currentZikr).length > 0;
+    const canShare = !free && !custom && !!TASBIH_SRC[currentZikr];
+    info.hidden = !(hasFadl || canShare);
+    if (hasFadl) { info.textContent = tsbL("الفضل", "Virtue"); info.setAttribute("aria-label", tsbL("فضل الذكر", "Virtue of this dhikr")); }
+    else { info.innerHTML = icon("share"); info.setAttribute("aria-label", tsbL("مشاركة الذكر صورة", "Share dhikr as image")); }
+  }
+  if (mb) {
+    mb.hidden = free;
+    mb.textContent = max ? String(max) : tsbL("العدد", "Count");
+    mb.classList.toggle("set", !!max);
+  }
+  const z = document.getElementById("zikrText");
+  if (z && free) z.innerText = currentZikr ? zikrLabel(FREE_COUNTER) : tsbL("اختر الذكر", "Choose a dhikr");
+  const en = document.getElementById("zikrTextEn"); if (en) en.hidden = true;
+  updateZikrToday();
+}
+function updateZikrToday(){
+  const el = document.getElementById("tsbLabel"); if (!el) return;
+  const n = (stats[today] && stats[today][currentZikr]) || 0;
+  const free = !currentZikr || currentZikr === FREE_COUNTER;
+  el.textContent = free ? "" : (n ? tsbL("اليوم: ", "Today: ") + n : tsbL("للتسبيح", "to count"));
+}
+function openMaxPicker(){
+  const w = document.createElement("div"); w.className = "mx-grid";
+  TASBIH_COUNTS.forEach(v => {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "mx-item" + (max === v ? " on" : "");
+    b.textContent = String(v);
+    b.onclick = () => { closeSheet(); setMax(v); updateTsbBar(); };   // الضغط على العدد المختار مرة ثانية يلغيه
+    w.appendChild(b);
+  });
+  openSheet(tsbL("العدد", "Count"), w);
+}
+function openZikrPicker(){
+  const sel = document.getElementById("zikr"); if (!sel) return;
+  const w = document.createElement("div"); w.className = "zp-list";
+  [...sel.options].filter(o => o.value).forEach(o => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "zp-item" + (o.value === currentZikr ? " on" : "");
+    b.textContent = zikrLabel(o.value); b.dir = "auto";
+    try { const E = enTr(); const t = E && E.tasbih && E.tasbih[o.value]; if (t) { const en = document.createElement("small"); en.className = "zp-en"; en.dir = "ltr"; en.textContent = t[0]; b.appendChild(en); } } catch (e) {}
+    if (o.value === FREE_COUNTER) b.classList.add("zp-free");
+    if (o.dataset.custom) b.classList.add("zp-custom");
+    b.onclick = () => { closeSheet(); selectZikr(o.value); };
+    w.appendChild(b);
+  });
+  openSheet(tsbL("اختر الذكر", "Choose a dhikr"), w);
+  const on = w.querySelector(".on"); if (on) setTimeout(() => on.scrollIntoView({ block: "center" }), 50);
+}
+function openZikrInfo(){
+  const custom = isCustomZikr(currentZikr);
+  const list = custom ? [] : zikrFadlList(currentZikr);
+  if (!list.length) { shareTasbihZikr(); return; }
+  const w = document.createElement("div"); w.className = "zf-sheet";
+  list.forEach(([t, src], i) => {
+    const c = document.createElement("div"); c.className = "zf-card";
+    const p = document.createElement("p"); p.className = "zf-text"; p.textContent = t; p.dir = "rtl"; p.lang = "ar";
+    const s = document.createElement("div"); s.className = "zf-src"; s.textContent = src; s.dir = "rtl"; s.lang = "ar";
+    c.append(p, s);
+    if (TASBIH_SRC[currentZikr]) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "mini-btn zf-share";
+      b.innerHTML = icon("share"); b.append(" " + tsbL("مشاركة صورة", "Share as image"));
+      b.onclick = () => { zikrFadlIdx = i; closeSheet(); shareTasbihZikr(); };
+      c.appendChild(b);
+    }
+    w.appendChild(c);
+  });
+  openSheet(tsbL("فضل الذكر", "Virtue of this dhikr"), w);
+}
+function openAddZikr(){
+  const w = document.createElement("div"); w.className = "za-sheet";
+  const row = document.createElement("div"); row.className = "za-row";
+  const inp = document.createElement("input"); inp.type = "text"; inp.id = "customZikrInput"; inp.placeholder = tsbL("اكتب الذكر", "Type the dhikr"); inp.setAttribute("aria-label", inp.placeholder);
+  const add = document.createElement("button"); add.type = "button"; add.className = "mini-btn primary"; add.textContent = tsbL("إضافة", "Add");
+  add.onclick = () => { if (!(inp.value || "").trim()) { showToast(tsbL("اكتب الذكر أولًا", "Type the dhikr first")); return; } addCustomZikr(); closeSheet(); };
+  inp.onkeydown = e => { if (e.key === "Enter") add.click(); };
+  row.append(inp, add); w.appendChild(row);
+  const mine = getCustomZikr();
+  if (mine.length) {
+    const h = document.createElement("div"); h.className = "za-h"; h.textContent = tsbL("أذكارك", "Your adhkar"); w.appendChild(h);
+    mine.forEach(t => {
+      const r = document.createElement("div"); r.className = "za-item";
+      const n = document.createElement("span"); n.textContent = t; n.dir = "auto";
+      const d = document.createElement("button"); d.type = "button"; d.className = "za-del"; d.setAttribute("aria-label", tsbL("حذف", "Delete")); d.innerHTML = icon("trash-2");
+      d.onclick = () => { removeCustomZikr(t); r.remove(); };
+      r.append(n, d); w.appendChild(r);
+    });
+  }
+  openSheet(tsbL("إضافة ذكر خاص", "Add your own dhikr"), w);
+  setTimeout(() => inp.focus(), 80);
+}
+function removeCustomZikr(t){
+  const sel = document.getElementById("zikr");
+  localStorage.setItem("customZikr", JSON.stringify(getCustomZikr().filter(x => x !== t)));
+  localStorage.removeItem(t);
+  const o = sel && [...sel.options].find(x => x.value === t && x.dataset.custom); if (o) o.remove();
+  if (currentZikr === t) selectZikr(FREE_COUNTER);
+  showToast(tsbL("تم حذف الذكر", "Dhikr deleted"));
+}
+/* حجم دائرة العدّاد حسب المساحة المتبقية، فتبقى الصفحة كلها ظاهرة بلا تمرير */
+function fitTsb(){
+  const v = document.getElementById("tasbeeh");
+  if (!v || v.classList.contains("hidden")) return;
+  const t = v.querySelector(".touch"); if (!t) return;
+  v.style.removeProperty("--th");
+  const nav = document.querySelector(".bottom-nav");
+  const ctl = v.querySelector(".tasbeeh-controls");
+  const navH = nav ? nav.getBoundingClientRect().height : 0;
+  const ctlH = ctl && ctl.offsetParent ? ctl.getBoundingClientRect().height + 6 : 0;
+  const top = t.getBoundingClientRect().top + window.scrollY;
+  const free = v.classList.contains("free-mode");
+  const h = Math.round(window.innerHeight - top - ctlH - navH - 26);
+  v.style.setProperty("--th", Math.max(150, Math.min(640, h)) + "px");
+}
+window.addEventListener("resize", () => { try { fitTsb(); } catch (e) {} });
+let tsbResetAt = 0;
+function resetTsb(){
+  if (!currentZikr) return;
+  if (Date.now() - tsbResetAt > 3000) { tsbResetAt = Date.now(); showToast(tsbL("اضغط مرة أخرى لتصفير العدّاد", "Tap again to reset the counter")); return; }
+  tsbResetAt = 0;
+  count = 0; localStorage.setItem(currentZikr, 0);
+  setTouchCount(0); tasbeehRing();
+  playBeep(300, 0.1);
+}
+
 function getCustomZikr(){
   try { return lsJSON("customZikr", [], v => isArr(v) && v.every(x => typeof x === "string")); }
   catch(e){ return []; }
@@ -1618,7 +1762,7 @@ function addCustomZikr(){
   sel.value = text;
   input.value = "";
   changeZikr();
-  showToast("تمت إضافة الذكر ✅");
+  showToast(tsbL("تمت إضافة الذكر", "Dhikr added"));
 }
 function deleteCustomZikr(){
   const sel = document.getElementById("zikr");
@@ -2036,6 +2180,7 @@ function handleRoute() {
   if (route === "about") { location.replace("#settings"); setTimeout(() => { try { const d = [...document.querySelectorAll("#settings details")].find(x => /عن التطبيق|About/.test(x.querySelector("summary")?.textContent || "")); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } } catch (e) {} }, 250); return; } // «عن التطبيق» قسم داخل الإعدادات
   if (route === "more") { location.replace("#home"); setTimeout(() => { try { openMoreSheet(); } catch (e) {} }, 120); return; } // «المزيد» نافذة وليست صفحة
   setActiveNav(route);
+  document.body.classList.toggle("tsb-mode", route === "tasbeeh");
 
   // 📖 قارئ المصحف
   if (route.startsWith("mushaf-")) {
@@ -7206,8 +7351,8 @@ function installSteps(){
       + '<button type="button" class="inapp-copy">' + L('نسخ الرابط', 'Copy link') + '</button></div>';
     wrap.querySelector(".inapp-copy").onclick = () => copyToClipboard(url);
   } else if (isIOS()) {
-    wrap.innerHTML = L('<ol><li>اضغط زر <b>المشاركة</b>.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li></ol><p class="inapp-note">يعمل في Safari، وفي إصدارات Chrome الحديثة.</p>',
-      '<ol><li>Tap the <b>Share</b> button.</li><li>Choose <b>“Add to Home Screen”</b>, then “Add”.</li></ol><p class="inapp-note">Works in Safari and in recent versions of Chrome.</p>');
+    wrap.innerHTML = L('<ol><li>افتح الرابط في <b>Safari</b>.</li><li>اضغط زر النقاط الثلاث <b>«⋯»</b> بجانب شريط العنوان، ثم اختر <b>«مشاركة»</b>.</li><li>اضغط <b>«المزيد»</b> (أيقونة الخطوط) في قائمة المشاركة، أو اسحب القائمة إلى الأعلى.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>أبقِ خيار <b>«فتح كتطبيق ويب»</b> مفعّلًا، ثم اضغط <b>«إضافة»</b>.</li></ol><p class="inapp-note">إن كان زر المشاركة ظاهرًا أسفل الشاشة مباشرةً (في الإصدارات الأقدم)، فاضغطه وابدأ من الخطوة ٣.</p>',
+      '<ol><li>Open the link in <b>Safari</b>.</li><li>Tap <b>“⋯”</b> next to the address bar, then <b>“Share”</b>.</li><li>Tap <b>“More”</b> (the lines icon) in the share menu, or swipe the menu up.</li><li>Choose <b>“Add to Home Screen”</b>.</li><li>Keep <b>“Open as Web App”</b> on, then tap <b>“Add”</b>.</li></ol><p class="inapp-note">If the Share button is visible at the bottom of the screen (older versions), tap it and start from step 3.</p>');
   } else if (isAndroid()) {
     wrap.innerHTML = L('<ol><li>افتح قائمة المتصفح <b>⋮</b>.</li><li>اختر <b>«تثبيت التطبيق»</b>.</li></ol>', '<ol><li>Open the browser menu <b>⋮</b>.</li><li>Choose <b>“Install app”</b>.</li></ol>');
   } else {
