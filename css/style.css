@@ -2813,3 +2813,32 @@ body.night .tad-bar.after{ background:#422006; border-color:#b45309; color:#fde6
 .tsb-reset{ flex-direction:column; }
 .tsb-reset button{ width:100%; }
 .tsb-reset button{ flex:0 0 auto !important; min-height:50px !important; height:auto !important; padding:12px !important; }
+
+/* ===== 📿 السبحة v3: الصفحة كلها عدّاد بلون عدّاد التطبيق، والخيارات في السطر العلوي ===== */
+#tasbeeh .touch-wrapper{ position:relative; }
+.tsb-hap{ position:absolute; top:50%; left:50%; width:1px; height:1px; margin:0; opacity:0; pointer-events:none; }
+#tasbeeh .touch{ -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; cursor:pointer; padding:18px 16px 22px; box-sizing:border-box; gap:10px; }
+#tasbeeh .tsb-ztext{ display:block !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; background:none !important; border:0 !important; box-shadow:none !important; padding:0 6px !important; margin:0 !important; text-align:center; color:var(--text); font-weight:600; line-height:1.9; }
+#tasbeeh .tsb-ztext:empty{ display:none !important; }
+#tasbeeh .tsb-ztext::before, #tasbeeh .tsb-ztext::after{ content:none !important; }
+#tasbeeh .tsb-ztext.zl-s{ font-size:26px; }
+#tasbeeh .tsb-ztext.zl-m{ font-size:21px; }
+#tasbeeh .tsb-ztext.zl-l{ font-size:18px; }
+#tasbeeh .tsb-ztext.zl-xl{ font-size:15.5px; line-height:1.85; }
+#tasbeeh .touch-count{ font-size:clamp(64px, calc(var(--th) * .26), 132px) !important; line-height:1; }
+#tasbeeh .touch-count.len4{ font-size:clamp(56px, calc(var(--th) * .2), 104px) !important; }
+#tasbeeh .touch-count.len5{ font-size:clamp(46px, calc(var(--th) * .16), 84px) !important; }
+#tasbeeh .tsb-prog{ font-weight:700; font-size:16px; color:var(--primary); font-variant-numeric:tabular-nums; direction:ltr; }
+#tasbeeh .tsb-prog[hidden]{ display:none; }
+#tasbeeh .touch::after{ display:none; }
+#tasbeeh .touch.has-max::after{ display:block; height:5px; }
+#tasbeeh .touch-label{ font-size:14px; }
+/* زر اختيار الذكر في السطر العلوي */
+body.tsb-mode .hdr-tsb .tsb-pick{ flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; height:44px; margin:0; padding:0 10px; border-radius:14px; border:1px solid rgba(0,0,0,.12); background:var(--card); color:var(--text); font:600 14px 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+body.tsb-mode .hdr-tsb .tsb-pick .ui-ic{ width:20px; height:20px; flex:0 0 auto; color:var(--primary); }
+body.tsb-mode .hdr-tsb .tsb-pick-t{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+body.night.tsb-mode .hdr-tsb .tsb-pick{ border-color:rgba(255,255,255,.15); }
+body.night.tsb-mode .hdr-tsb .tsb-pick .ui-ic{ color:#5eead4; }
+body.tsb-mode .hdr-tsb{ justify-content:flex-start; }
+#tasbeeh .touch::before{ display:none !important; }
+#tasbeeh .tsb-ztext{ -webkit-mask-image:none !important; mask-image:none !important; }

@@ -56,7 +56,9 @@ function lsJSON(key, def, ok){
 const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const isArr = Array.isArray;
 /* ✅ نص العداد في الأذكار: «3 من 33» */
-function cntTxt(c, r){ return (typeof currentLang === "function" && currentLang() === "en") ? `${c} of ${r}` : `${c} من ${r}`; }
+/* أرقام العدّادات: هندية في العربي، وإنجليزية في الإنجليزي */
+function numL(n){ const en = typeof currentLang === "function" && currentLang() === "en"; return en ? String(n) : String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
+function cntTxt(c, r){ return (typeof currentLang === "function" && currentLang() === "en") ? `${c} of ${r}` : `${numL(c)} من ${numL(r)}`; }
 // ✅ تسجيل الراوتر مبكرًا: لو تعطل جزء لاحق تبقى أزرار الأقسام تعمل
 window.addEventListener("hashchange", () => handleRoute());
 /* العدد اختياري: بدون اختيار يستمر العدّ بلا نهاية مع اهتزاز خفيف عند كل ١٠٠ */
@@ -96,7 +98,7 @@ function tasbihEn(){
 }
 function setTouchCount(n){
   if (!touchCountEl) return;
-  touchCountEl.innerText = n;
+  touchCountEl.innerText = numL(n);
   const L = String(n).length;
   touchCountEl.classList.toggle('len4', L === 4);
   touchCountEl.classList.toggle('len5', L >= 5);
@@ -525,6 +527,13 @@ function tasbeehRing(){
   if (!t) return;
   const c = Number(count) || 0, m = curMax();
   t.style.setProperty("--p", m === Infinity ? (c % 100) / 100 : Math.min(c / m, 1));
+  // السبحة: «العدد / الهدف» تحت الرقم، وخط التقدّم أسفل الصفحة عند اختيار عدد فقط
+  const pr = document.getElementById("tsbProg");
+  if (pr && t.closest("#tasbeeh")) {
+    const on = m !== Infinity && currentZikr && currentZikr !== FREE_COUNTER;
+    pr.hidden = !on; if (on) pr.textContent = numL(c) + " / " + numL(m);
+    t.classList.toggle("has-max", !!on);
+  }
 }
 /* الذكر القديم «اللهم اغفر لي ولوالدي…» استُبدل بآية إبراهيم: ٤١؛ يُنقل عدّاده مرة واحدة */
 try {
@@ -1447,13 +1456,40 @@ function finishAzkarProgress(key){
 /* =========================================================
    🆕 اهتزاز خفيف مع كل ضغطة
    ========================================================= */
-let tapVibrate = localStorage.getItem("tapVibrate") || "on";
+let tapVibrate = localStorage.getItem("tapVibrate") || "off";   // الافتراضي: اهتزاز عند الاكتمال فقط
 function setTapVibrate(v){
   tapVibrate = v;
   localStorage.setItem("tapVibrate", v);
+  try { tsbHapSync(); } catch (e) {}
 }
 function tapFeedback(){
-  if (tapVibrate === "on" && navigator.vibrate) navigator.vibrate(10);
+  // 30ms: الاهتزاز الأقصر من ذلك لا يُحَس في كثير من جوالات أندرويد (مثل جالكسي)
+  if (tapVibrate === "on" && navigator.vibrate) navigator.vibrate(30);
+}
+/* 📳 الآيفون لا يدعم navigator.vibrate؛ فمساحة العدّاد «label» لمفتاح مخفي (switch)،
+   وكل ضغطة حقيقية تحرّكه فيهتز الجوال (iOS 18 فما بعد). يُلغى الربط إذا أوقف المستخدم الاهتزاز */
+function tsbHapSync(){
+  const lab = document.querySelector("#tasbeeh label.touch"); if (!lab) return;
+  let on = true; try { on = tapVibrate === "on"; } catch (e) { on = (localStorage.getItem("tapVibrate") || "off") === "on"; }
+  if (on) lab.setAttribute("for", "tsbHap"); else lab.removeAttribute("for");
+  if (!lab.dataset.hapPre) {
+    lab.dataset.hapPre = "1";
+    // في الآيفون: إذا كان اهتزاز كل ضغطة متوقفًا و«تنبيه الاكتمال» اهتزاز، يُربط المفتاح قبل الضغطة التي تُكمل العدد
+    // (أو عند كل ٣٣ في عدّ ١٠٠ فأكثر، أو كل ١٠٠ في العدّ المفتوح) فيهتز عندها فقط
+    lab.addEventListener("pointerdown", () => {
+      let tapOn = true; try { tapOn = tapVibrate === "on"; } catch (e) {}
+      if (tapOn) return;
+      let milestone = false;
+      try {
+        if (completionMode === "vibrate" && currentZikr) {
+          const next = count + 1, m = Number(max);
+          if (!max || max === Infinity) milestone = next % 100 === 0;
+          else milestone = next >= m || (m >= 99 && next % 33 === 0);
+        }
+      } catch (e) {}
+      if (milestone) lab.setAttribute("for", "tsbHap"); else lab.removeAttribute("for");
+    }, { passive: true });
+  }
 }
 
 /* =========================================================
@@ -1619,11 +1655,19 @@ function updateTsbBar(){
   }
   if (mb) {
     mb.hidden = free;
-    mb.textContent = max ? String(max) : tsbL("العدد", "Count");
+    mb.textContent = max ? numL(max) : tsbL("العدد", "Count");
     mb.classList.toggle("set", !!max);
   }
   const z = document.getElementById("zikrText");
-  if (z && free) z.innerText = currentZikr ? zikrLabel(FREE_COUNTER) : tsbL("اختر الذكر", "Choose a dhikr");
+  if (z) {
+    if (free) z.innerText = "";
+    const L = (z.innerText || "").length;
+    z.classList.remove("zl-s", "zl-m", "zl-l", "zl-xl");
+    z.classList.add(L <= 28 ? "zl-s" : L <= 70 ? "zl-m" : L <= 130 ? "zl-l" : "zl-xl");
+  }
+  const pt = document.getElementById("zikrPickT");
+  if (pt) pt.textContent = free ? zikrLabel(FREE_COUNTER) : (currentZikr || tsbL("اختر الذكر", "Choose a dhikr"));
+  tsbHapSync();
   const en = document.getElementById("zikrTextEn"); if (en) en.hidden = true;
   updateZikrToday();
 }
@@ -1632,14 +1676,14 @@ function updateZikrToday(){
   const dk = ensureTsbDay();
   const n = (stats[dk] && stats[dk][currentZikr]) || 0;
   const free = !currentZikr || currentZikr === FREE_COUNTER;
-  el.textContent = free ? "" : (n ? tsbL("اليوم: ", "Today: ") + n : tsbL("للتسبيح", "to count"));
+  el.textContent = free || !n ? "" : tsbL("اليوم: ", "Today: ") + numL(n);
 }
 function openMaxPicker(){
   const w = document.createElement("div"); w.className = "mx-grid";
   TASBIH_COUNTS.forEach(v => {
     const b = document.createElement("button"); b.type = "button";
     b.className = "mx-item" + (max === v ? " on" : "");
-    b.textContent = String(v);
+    b.textContent = numL(v);
     b.onclick = () => { closeSheet(); setMax(v); updateTsbBar(); };   // الضغط على العدد المختار مرة ثانية يلغيه
     w.appendChild(b);
   });
@@ -1723,7 +1767,7 @@ function fitTsb(){
   const top = t.getBoundingClientRect().top + window.scrollY;
   const free = v.classList.contains("free-mode");
   const h = Math.round(window.innerHeight - top - ctlH - navH - 26);
-  v.style.setProperty("--th", Math.max(150, Math.min(640, h)) + "px");
+  v.style.setProperty("--th", Math.max(220, Math.min(900, h)) + "px");
 }
 window.addEventListener("resize", () => { try { fitTsb(); } catch (e) {} });
 function resetTsb(){

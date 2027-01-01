@@ -81,7 +81,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <header>
 <div class="hdr-title"><strong> القرآن الكريم والسنة النبوية</strong><small id="hdrDate" class="hdr-date"></small></div>
   <div class="hdr-tsb">
-    <span class="tsb-title" aria-hidden="true" data-ic="tasbeeh"></span>
+    <button type="button" id="zikrPick" class="tsb-pick" onclick="openZikrPicker()" aria-haspopup="dialog" aria-label="اختيار الذكر"><span data-ic="list"></span><span id="zikrPickT" class="tsb-pick-t" dir="auto"></span></button>
     <button type="button" id="tsbMaxBtn" class="tsb-ic tsb-max" onclick="openMaxPicker()" aria-label="العدد">العدد</button>
     <button type="button" id="zikrInfoBtn" class="tsb-ic tsb-fadl" onclick="openZikrInfo()" hidden>الفضل</button>
     <button type="button" class="tsb-ic" onclick="openAddZikr()" aria-label="إضافة ذكر خاص"><span data-ic="plus"></span></button>
@@ -615,16 +615,17 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
   <option>اللهم صل وسلم على نبينا محمد.</option>
 </select>
 
-      <div class="tsb-zcard" id="zikrCard" role="button" tabindex="0" aria-haspopup="dialog" onclick="openZikrPicker()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openZikrPicker();}"><div id="zikrText" class="zikrText"></div><span class="tsb-chev" aria-hidden="true" data-ic="chevron-down"></span></div>
    <div class="center">
   <div class="touch-wrapper">
-    <div class="touch"
+    <input type="checkbox" switch id="tsbHap" class="tsb-hap" tabindex="-1" aria-hidden="true">
+    <label class="touch" for="tsbHap"
          role="button"
          tabindex="0"
          aria-label="اضغط للتسبيح"
          onclick="handleMainTap()"
          onkeydown="if(event.key === 'Enter' || event.key === ' ') handleMainTap();">
 
+      <div id="zikrText" class="zikrText tsb-ztext" dir="rtl" lang="ar"></div>
       <div class="touch-count" id="touchCount" aria-live="polite">
         0
       </div>
@@ -632,8 +633,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
       <div class="touch-label" id="tsbLabel">
         للتسبيح
       </div>
-
-    </div>
+      <div class="tsb-prog" id="tsbProg" hidden></div>
+    </label>
   </div>
 </div>
 
