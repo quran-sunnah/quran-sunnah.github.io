@@ -3199,8 +3199,17 @@ function getMushafMarks(){
     if (old) list.push({ p: clampPage(old), name: "", t: Date.now() });
     try { localStorage.setItem("mushafMarks", JSON.stringify(list)); } catch (e) {}
   }
-  return list.map(x => ({ p: clampPage(x.p), name: String(x.name || ""), t: x.t || 0, c: MARK_COLORS.includes(x.c) ? x.c : MARK_COLORS[0], note: String(x.note || ""), ctx: MARK_CTX[x.ctx] ? x.ctx : "read" }));
+  // علامات التدبّر انتقلت إلى علامات القراءة (مع ألوانها وملاحظاتها)؛ وإذا تكررت الصفحة تبقى علامة واحدة
+  let mapped = list.map(x => ({ p: clampPage(x.p), name: String(x.name || ""), t: x.t || 0, c: MARK_COLORS.includes(x.c) ? x.c : MARK_COLORS[0], note: String(x.note || ""), ctx: MARK_CTX[x.ctx] && x.ctx !== "tad" ? x.ctx : "read" }));
+  if (list.some(x => x.ctx === "tad")) {
+    const seen = new Set();
+    mapped = mapped.filter(x => { const k = x.ctx + ":" + x.p; if (seen.has(k)) return false; seen.add(k); return true; });
+    try { localStorage.setItem("mushafMarks", JSON.stringify(mapped)); } catch (e) {}
+  }
+  return mapped;
 }
+/* سياق العلامات: التدبّر يستعمل علامات القراءة */
+function markCtx(){ return mushafCtx === "tad" ? "read" : mushafCtx; }
 function saveMushafMarks(list){
   try {
     localStorage.setItem("mushafMarks", JSON.stringify(list));
@@ -3208,7 +3217,7 @@ function saveMushafMarks(list){
   } catch (e) {}
 }
 function marksOf(ctx){ return getMushafMarks().filter(x => x.ctx === ctx); }
-function isMushafMarked(p){ return marksOf(mushafCtx).some(x => x.p === p); }
+function isMushafMarked(p){ return marksOf(markCtx()).some(x => x.p === p); }
 function getMushafMark(){ const l = marksOf("read"); return l.length ? l[0].p : null; }
 
 function surahOfPage(p){
@@ -3269,7 +3278,8 @@ function toggleQuranPanel(key, keep){
 }
 function updateQuranTiles(){
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  [["hifz", "ctxMarksHifz"], ["tad", "ctxMarksTad"]].forEach(([c, id]) => { const n = marksOf(c).length; set(id, n ? "(" + toArabicDigits(n) + ")" : ""); });
+  [["hifz", "ctxMarksHifz"]].forEach(([c, id]) => { const n = marksOf(c).length; set(id, n ? "(" + toArabicDigits(n) + ")" : ""); });
+  { const n = tadNoteCount(); set("ctxBookTad", n ? "(" + toArabicDigits(n) + ")" : ""); }
   recPages().then(l => set("recCount", l.length ? "(" + toArabicDigits(l.length) + ")" : ""));
   const k = getKhatma();
   if (!k) set("qtKhatmaInfo", "ابدأ");
@@ -3391,7 +3401,7 @@ function markTitle(m){ return m.name || "علامة · صفحة " + toArabicDigi
 /* 🔖 قائمة العلامات: لون واسم وملاحظة لكل علامة */
 function openMarksSheet(ctx){
   const readerOpen = !document.getElementById("mushafReader")?.classList.contains("hidden");
-  if (!MARK_CTX[ctx]) ctx = readerOpen ? mushafCtx : "read";
+  if (!MARK_CTX[ctx] || ctx === "tad") ctx = readerOpen ? markCtx() : "read";
   const list = marksOf(ctx);
   const wrap = document.createElement("div");
   wrap.className = "marks-list";
@@ -3416,7 +3426,7 @@ function openMarksSheet(ctx){
     row.append(dot, info, go);
     wrap.appendChild(row);
   });
-  if (readerOpen && ctx === mushafCtx) {
+  if (readerOpen && ctx === markCtx()) {
     const add = document.createElement("button"); add.type = "button"; add.className = "bm-add";
     const has = list.some(x => x.p === mushafPage);
     add.textContent = has ? "✏️ تعديل علامة هذه الصفحة" : "＋ علامة على هذه الصفحة";
@@ -3427,7 +3437,7 @@ function openMarksSheet(ctx){
 }
 /* إضافة علامة أو تعديلها: اللون، والاسم (كتابة حرة، والأسماء الجاهزة اختيارية)، وملاحظة */
 function openMarkForm(p){
-  const ctx = mushafCtx, list = marksOf(ctx), cur = list.find(x => x.p === p);
+  const ctx = markCtx(), list = marksOf(ctx), cur = list.find(x => x.p === p);
   let color = cur ? cur.c : MARK_COLORS[list.length % MARK_COLORS.length];
   const wrap = document.createElement("div"); wrap.className = "bm-form";
   wrap.innerHTML = `<label>اللون</label><div class="bm-cols"></div>
@@ -4145,7 +4155,7 @@ function mushafRangePreview(v){
 
 function toggleMushafBookmark(){
   // زر العلامة في المصحف: قائمة العلامات، وإن لم توجد علامات فإضافة علامة مباشرة
-  if (!marksOf(mushafCtx).length) openMarkForm(mushafPage); else openMarksSheet(mushafCtx);
+  if (!marksOf(markCtx()).length) openMarkForm(mushafPage); else openMarksSheet(markCtx());
 }
 
 /* 🧭 الانتقال السريع داخل المصحف: سورة أو جزء أو صفحة */
@@ -4171,9 +4181,9 @@ function openMushafJump(){
   nb.onclick = () => toggleNightRead();
   wrap.appendChild(nb);
   setTimeout(applyNightRead, 0);
-  if (marksOf(mushafCtx).length) {
-    const mb = document.createElement("button"); mb.className = "mini-btn"; mb.textContent = "🔖 علامات " + MARK_CTX[mushafCtx] + " (" + marksOf(mushafCtx).length + ")";
-    mb.onclick = () => openMarksSheet(mushafCtx); wrap.appendChild(mb);
+  if (marksOf(markCtx()).length) {
+    const mb = document.createElement("button"); mb.className = "mini-btn"; mb.textContent = "🔖 علامات " + MARK_CTX[markCtx()] + " (" + marksOf(markCtx()).length + ")";
+    mb.onclick = () => openMarksSheet(markCtx()); wrap.appendChild(mb);
   }
   openSheet("الانتقال والعرض", wrap);
 }
@@ -5579,6 +5589,7 @@ function tadResume(t){ t = t || getTad(); return t && t.resume && t.resume.k ===
 function tadResumeSet(part){
   const t = getTad(); if (!t) return;
   const r = tadResume(t) || { k: tadKey(t) };
+  if (part.gi !== undefined) part.d = todayKey();
   Object.assign(r, part); t.resume = r; saveTad(t);
   if (part.gi !== undefined) { try { const rd = document.getElementById("mushafReader"); if (rd && !rd.classList.contains("hidden")) updateTadBar(mushafPage); } catch (e) {} }
 }
@@ -5593,11 +5604,20 @@ function tadProgress(t){
 }
 function tadProgressText(t){
   const g = tadProgress(t); if (!g) return "";
-  const EN = currentLang() === "en";
-  const head = EN ? `Reflected on ${g.done} of ${g.total} verses` : `تدبّرت ${numL(g.done)} من ${numL(g.total)} ${g.total > 10 ? "آية" : "آيات"}`;
-  if (!g.next) return head;
-  const [ns, na] = g.next;
-  return head + (EN ? ` · continue from verse ${na}` : ` · تابع من الآية ${numL(na)}` + (g.next[0] !== (HZA[tadWirdAyat(t)[0]] || [])[0] ? " من سورة " + quranSurahs[ns - 1].n : ""));
+  const EN = currentLang() === "en", r = tadResume(t), list = tadWirdAyat(t);
+  const [fs, fa] = HZA[list[0]], [ls, la] = HZA[r.gi];
+  const sn = x => EN ? (typeof surahListEn === "function" ? surahListEn(quranSurahs[x - 1].n) : quranSurahs[x - 1].n) : quranSurahs[x - 1].n;
+  const N = x => EN ? String(x) : numL(x);
+  const range = fs === ls
+    ? (EN ? "Surah " + sn(fs) + " " + fa + (la !== fa ? "–" + la : "") : "سورة " + sn(fs) + " " + N(fa) + (la !== fa ? "–" + N(la) : ""))
+    : (EN ? "from " + sn(fs) + " " + fa + " to " + sn(ls) + " " + la : "من " + sn(fs) + " " + N(fa) + " إلى " + sn(ls) + " " + N(la));
+  const when = r.d === todayKey() ? (EN ? "Reflected today" : "تدبّرت اليوم") : (EN ? "Reflected earlier" : "تدبّرت سابقًا");
+  const cnt = EN ? `(${g.done} of ${g.total} verses)` : `(${N(g.done)} من ${N(g.total)} ${g.total > 10 ? "آية" : "آيات"})`;
+  return when + ": " + range + " " + cnt;
+}
+function tadContinueLabel(t){
+  const g = tadProgress(t); if (!g || !g.next) return "";
+  return currentLang() === "en" ? "Continue from verse " + g.next[1] : "تابع من الآية " + numL(g.next[1]);
 }
 function openWirdTadNote(){
   const t = getTad(); if (!t) return;
@@ -5658,11 +5678,11 @@ async function renderTadabburCard(){
     <div class="kh-row kh-range">${doneToday ? "✅ تدبّرت ورد اليوم · التالي: " : "ورد اليوم: "}${where}</div>
     ${!doneToday && tadProgressText(t) ? `<div class="kh-row td-resume">${tadProgressText(t)}</div>` : ""}
     <div class="kh-actions">
-      <button class="primary" onclick="openTadToday()">🌱 افتح ورد التدبّر</button>
+      <button class="primary" onclick="openTadToday()">🌱 ${!doneToday && tadContinueLabel(t) ? tadContinueLabel(t) : "افتح ورد التدبّر"}</button>
       <button onclick="openTadEdit()">تعديل</button>
       <button onclick="openPlanCal('tad')">📆 السجل</button>
     </div>
-    ${tadNoteCount() ? `<button class="td-book" onclick="openTadBook()">📓 دفتر التدبّر <small>(${toArabicDigits(tadNoteCount())})</small></button>` : ""}`;
+`;
   /* نافذة الورد مبسّطة: أين الورد، ثم زر واحد واضح للقراءة، ثم أدوات مساعدة، ثم «تدبّرت» */
   const nc = tadNoteCount();
   const EN = currentLang() === "en", TL = (x, y) => EN ? y : x;
@@ -5893,8 +5913,8 @@ function updateTadBar(p){
   const lb = bar.querySelector(".tb-listen"), tb = bar.querySelector(".tb-tafsir"), db = bar.querySelector(".tb-done");
   if (lb) { lb.hidden = !isTad; lb.textContent = "🎧 " + tsbL("استمع للورد", "Listen"); lb.onclick = tadListen; }
   if (tb) { tb.hidden = !isTad; tb.textContent = "📘 " + tsbL("التفسير", "Tafsir"); tb.onclick = tadTafsir; }
-  // «تدبّرت ✓» في آخر صفحة من الورد فقط (أو بعدها)
-  if (db) db.hidden = isTad && p < info.pages[info.pages.length - 1];
+  // في التدبّر يكون «تدبّرت هذا الورد ✓» في نافذة التفسير عند آخر آية فقط
+  if (db) db.hidden = isTad;
   if (mushafCtx === "hifz" && info.pages.indexOf(p) >= 0) { try { const h = getHifz(); if (h && !(h.resume && h.resume.pos === h.pos && h.resume.page === p)) { h.resume = { pos: h.pos, page: p }; saveHifz(h); } } catch (e) {} }
   if (mushafCtx === "tad" && info.pages.indexOf(p) >= 0) { try { const r = tadResume(); if (!r || r.page !== p) tadResumeSet({ page: p }); } catch (e) {} }
   const after = p > info.pages[info.pages.length - 1];
@@ -5997,8 +6017,13 @@ async function tadFirst(){
 async function tadTafsir(){
   pendingCtx = "tad";
   const t = getTad(); if (!t) return;
-  try { await loadAyatData(); buildAyatIndex(); hifzPrep(); const g = tadProgress(t);
-    if (g && g.next) { const [ns, na] = g.next; openMushafAtAyah(ns, na); setTimeout(() => openTafsir(ns, na), 700); return; } } catch (e) {}
+  // يفتح تفسير آخر آية كنت عندها (التي قرأت تفسيرها أو استمعت إليها)، ومنها «التالي»
+  try { await loadAyatData(); buildAyatIndex(); hifzPrep(); const r = tadResume(t);
+    if (r && r.gi !== undefined && HZA[r.gi]) { const [ns, na] = HZA[r.gi];
+      const rd = document.getElementById("mushafReader");
+      if (rd && !rd.classList.contains("hidden") && mushafCtx === "tad") { const pg = recite.index[ns * 1000 + na]; if (pg && pg !== mushafPage) showMushafPage(pg); openTafsir(ns, na); }
+      else { openMushafAtAyah(ns, na); setTimeout(() => openTafsir(ns, na), 700); }
+      return; } } catch (e) {}
   // التفسير آيةً آية (مع خانة التدبّر لكل آية)، والانتقال بزر «التالي»
   const [s, a, p] = await tadFirst();
   if (tadPageUnit(t.unit)) { openMushaf(p); setTimeout(() => openTafsir(s, a), 700); return; }
