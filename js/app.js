@@ -1323,7 +1323,7 @@ function zikrEn(key, z){
   const i = (AZ_LISTS()[key] || []).indexOf(z);
   const t = i >= 0 ? E.azkar[key][i] : null;
   el.innerHTML = "";
-  if (t) el.appendChild(enBlock(t, EN_SRC.H));
+  if (t) el.appendChild(enBlock(t, z && z.hisn === false ? EN_SRC.B : EN_SRC.H));
   el.hidden = !t;
 }
 function zikrSrc(key, z){
@@ -1339,9 +1339,11 @@ function zikrSrc(key, z){
     if (fin && fin.parentNode) fin.parentNode.insertBefore(el, fin); else (view || box.parentNode).appendChild(el);
   }
   const list = (z && z.src ? z.src : []).filter(t => !/^وإذا أمسى قال/.test(t));
+  // أذكار الصلاة والصباح والمساء والنوم مأخوذة من «حصن المسلم»: يُكتب المصدر كما هو فيه، وفي آخره (حصن المسلم)
+  const hisnTag = list.length && !(z && z.hisn === false) ? (currentLang() === "en" ? " (Hisn al-Muslim)" : " (حصن المسلم)") : "";
   el.classList.remove("open");
-  el.textContent = list.length ? (typeof tr === "function" ? tr("المصدر:") : "المصدر:") + " " + list.join(" ") : "";
-  el.dataset.full = list.join(" ");
+  el.textContent = list.length ? (typeof tr === "function" ? tr("المصدر:") : "المصدر:") + " " + list.join(" ") + hisnTag : "";
+  el.dataset.full = list.join(" ") + hisnTag;
   el.hidden = !list.length;
   azkarEnLayout(key); requestAnimationFrame(() => azkarEnLayout(key)); setTimeout(() => azkarEnLayout(key), 120);
 }
