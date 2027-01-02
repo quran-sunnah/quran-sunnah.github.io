@@ -713,6 +713,7 @@ if (!currentZikr || currentZikr.trim() === '') {
   showToast("اختر الذكر أولًا");
   return;
 }
+  try { ensureTsbDay(); } catch (e) {}
   count++;
   localStorage.setItem(currentZikr, count);
   countEl.innerText = count;
@@ -1135,7 +1136,7 @@ pageTop();
   if (id === "favorites") {
     renderFavorites();
   }
-  if (id === "tasbeeh") { try { selectZikr(FREE_COUNTER); } catch (e) {} setTimeout(() => { try { updateZikrFade(); } catch (e) {} }, 60); }
+  if (id === "tasbeeh") { try { ensureTsbDay(); } catch (e) {} try { selectZikr(FREE_COUNTER); } catch (e) {} setTimeout(() => { try { updateZikrFade(); } catch (e) {} }, 60); }
   if (id === "quran") {
     renderMushafHome();
   }
@@ -1634,11 +1635,25 @@ function tsbDayKey(){
 }
 function ensureTsbDay(){
   const k = tsbDayKey();
-  if (localStorage.getItem("lastStatsDay") !== k) {
+  const prev = localStorage.getItem("lastStatsDay");
+  if (prev !== k) {
     for (const x in stats) delete stats[x];
     try { localStorage.removeItem("stats"); localStorage.setItem("lastStatsDay", k); } catch (e) {}
+    // يوم جديد (من الفجر): عدّاد كل ذكر يبدأ من الصفر، ويبقى العدّاد الرقمي حتى يمسحه صاحبه
+    if (prev) tsbResetZikrCounters();
   }
   return k;
+}
+function tsbResetZikrCounters(){
+  const keys = new Set(Object.keys(TASBIH_SRC));
+  try { getCustomZikr().forEach(v => keys.add(v)); } catch (e) {}
+  try { [...(document.getElementById("zikr")?.options || [])].forEach(o => { if (o.value) keys.add(o.value); }); } catch (e) {}
+  keys.delete(FREE_COUNTER); keys.delete("");
+  keys.forEach(v => { try { if (localStorage.getItem(v) !== null) localStorage.setItem(v, "0"); } catch (e) {} });
+  if (currentZikr && currentZikr !== FREE_COUNTER) {
+    count = 0;
+    try { countEl.innerText = 0; setTouchCount(0); tasbeehRing(); } catch (e) {}
+  }
 }
 function tsbL(a, e){ return currentLang() === "en" ? e : a; }
 function zikrLabel(v){
@@ -7850,6 +7865,7 @@ function updateAzkarNavDot(){
 setInterval(() => { try { updateAzkarNavDot(); } catch (e) {} const h = location.hash.replace("#", ""); if (!h || h === "home" || h === "azkarHub") { try { markAzkarDone(); } catch (e) {} } }, 60000);
 window.addEventListener("hashchange", () => setTimeout(() => { try { updateAzkarNavDot(); } catch (e) {} }, 60));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) try { updateAzkarNavDot(); } catch (e) {} });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) try { ensureTsbDay(); updateZikrToday(); } catch (e) {} });
 // الضغط على «الأذكار» يُخفي النقطة حتى يدخل وقت الأذكار التالية
 document.querySelector('#bottomNav button[data-tab="azkar"]')?.addEventListener("click", () => { try { localStorage.setItem("azkarDotOff", String(Date.now())); } catch (e) {} updateAzkarNavDot(); });
 try { updateAzkarNavDot(); } catch (e) {}
