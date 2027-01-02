@@ -5678,7 +5678,7 @@ async function renderTadabburCard(){
   if (!box) return;
   const t = getTad();
   if (!t) {
-    box.innerHTML = `<div class="kh-empty"><b>🌱 ختمة التدبّر</b><span>وِرد صغير كل يوم تقرؤه بتمهّل، مع تفسيره، وتكتب ما تدبّرته.</span>
+    box.innerHTML = `<div class="kh-empty"><b>🌱 ختمة التدبّر</b><span>وِرد كل يوم تقرؤه بتمهّل مع تفسيره، ولك أن تكتب ما تدبّرته.</span>
       <button onclick="openTadSetup()">ابدأ ختمة تدبّر</button>${tadNoteCount() ? `<button class="kh-sub" onclick="openTadBook()">📓 دفتر التدبّر (${numL(tadNoteCount())})</button>` : ""}</div>`;
     return;
   }
@@ -5933,7 +5933,7 @@ function tadBookDelete(k){
 }
 function openTadSetup(){
   openSheet("🌱 ختمة التدبّر", `
-    <p class="tf-range">اختر مقدار الورد اليومي. لا يتقدّم الورد إلا عندما تضغط «تدبّرت هذا الورد»، فلا يتراكم عليك شيء.</p>
+    <p class="tf-range">اختر مقدار الورد اليومي. لا يتقدّم الورد إلا إذا ضغطت «تدبّرت هذا الورد»، وإن فاتك يوم أكملت من حيث توقفت.</p>
     <div class="rp-grid tad-from"><label>البدء من صفحة <input type="number" id="tadFrom" min="1" max="604" value="1" inputmode="numeric"></label></div>
     <div class="opt-grid one">
       ${TAD_UNITS.map(([u, l, d]) => `<button class="opt" onclick="startTad('${u}')">${l}<small>${d}</small></button>`).join("")}
@@ -6472,7 +6472,7 @@ function hifzSurahOptions(sel){
 }
 function openHifzSetup(){
   openSheet("📗 خطة الحفظ والمراجعة", `
-    <p class="tf-range">كل يوم: حفظ جديد، ومراجعة لآخر ما حفظت، ومراجعة لجزء من محفوظك القديم. لا يتقدّم الورد إلا عندما تضغط «حفظت ورد اليوم»، فلا يتراكم عليك شيء.</p>
+    <p class="tf-range">كل يوم: حفظ جديد، ومراجعة لآخر ما حفظت، ومراجعة لجزء من محفوظك القديم. لا يتقدّم الورد إلا إذا ضغطت «حفظت ورد اليوم»، وإن فاتك يوم أكملت من حيث توقفت.</p>
     <div class="rp-grid hz-setup">
       <label>اتجاه الحفظ
         <select id="hzDir" onchange="document.getElementById('hzFrom').value=this.value==='back'?114:1">
