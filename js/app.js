@@ -4796,7 +4796,7 @@ function onAyahEnded(){
     playAyah(rn[0], rn[1], rn[1] !== recite.a + 1); updateReciteUI(); return;
   }
   const nx = nextAyahOf(recite.s, recite.a);
-  if (timerStopsAfter(recite.s, recite.a, nx)) { const m = reciteTimer.mode, msg = reciteTimer.msg; stopRecite(); if (m === "upto") clearReciteTimer(); if (typeof showToast === "function") showToast(m === "upto" ? (msg || "صدق الله العظيم") : "⏲ توقفت التلاوة حسب المؤقت"); return; }
+  if (timerStopsAfter(recite.s, recite.a, nx)) { const m = reciteTimer.mode, msg = reciteTimer.msg; stopRecite(); if (m === "upto") clearReciteTimer(); if (typeof showToast === "function" && (m !== "upto" || msg)) showToast(m === "upto" ? msg : "⏲ توقفت التلاوة حسب المؤقت"); return; }
   if (!nx) { stopRecite(); if (typeof showToast === "function") showToast("صدق الله العظيم"); return; }
   playAyah(nx[0], nx[1], true);
 }
@@ -5876,13 +5876,15 @@ function planBarInfo(){
   if (mushafCtx === "tad") {
     const t = tadActive(); if (!t) return null;
     const pages = tadWirdPages(t);
-    return { pages, today: t.last === todayKey(), done: tadDoneFromReader, lab: tsbL("ورد التدبّر: ", "Tadabbur: "), end: tsbL("انتهى ورد التدبّر", "Tadabbur portion done"), btn: tsbL("تدبّرت ✓", "Done ✓") };
+    let next = [];
+    try { const t2 = Object.assign({}, t, { pos: t.pos + tadStep(t) }); next = tadWirdPages(t2); } catch (e) {}
+    return { pages, next, today: t.last === todayKey(), done: tadDoneFromReader, lab: tsbL("ورد التدبّر: ", "Tadabbur: "), end: tsbL("خارج ورد اليوم", "Outside today's portion"), endNext: tsbL("ورد الغد: ", "Tomorrow's portion: "), btn: tsbL("تدبّرت ✓", "Done ✓") };
   }
   if (mushafCtx === "hifz") {
     const h = getHifz(); if (!h) return null;
     const seq = hifzSeq(h), nw = hifzNew(h, seq); if (!nw) return null;
     const pages = []; for (let k = nw[0]; k < nw[1]; k++) { const pg = hifzPageOf(seq, k); if (pg && pages.indexOf(pg) < 0) pages.push(pg); }
-    return { pages, today: h.last === todayKey(), done: hifzDoneFromReader, lab: tsbL("ورد الحفظ: ", "Memorization: "), end: tsbL("انتهى ورد الحفظ", "Memorization portion done"), btn: tsbL("حفظت ✓", "Memorized ✓") };
+    return { pages, today: h.last === todayKey(), done: hifzDoneFromReader, lab: tsbL("ورد الحفظ: ", "Memorization: "), end: tsbL("خارج ورد اليوم", "Outside today's portion"), btn: tsbL("حفظت ✓", "Memorized ✓") };
   }
   return null;
 }
@@ -5921,7 +5923,8 @@ function updateTadBar(p){
   bar.classList.toggle("after", after);
   let prog = "";
   if (mushafCtx === "tad") { try { const g = tadProgress(getTad()); if (g) prog = " · " + (currentLang() === "en" ? g.done + "/" + g.total : numL(g.done) + "/" + numL(g.total)); } catch (e) {} }
-  bar.querySelector(".tb-l").textContent = after ? info.end : info.lab + tadWhereShort(info.pages) + prog;
+  bar.querySelector(".tb-l").textContent = !after ? info.lab + tadWhereShort(info.pages) + prog
+    : (info.next && info.next.indexOf(p) >= 0 ? info.endNext + tadWhereShort(info.next) : info.end);
   bar.querySelector(".tb-done").textContent = info.btn;
   try { fitMushafPage(); } catch (e) {}
 }
@@ -6055,7 +6058,7 @@ async function tadListen(){
     recite.active = true;
     reciteRange.on = false;
     // يتوقف بعد آخر آية في الورد (وجه، وجهان، نصف وجه، أو عدد آيات، ولو امتد إلى سورة أخرى)
-    reciteTimer.mode = "upto"; reciteTimer.stopKey = sl * 1000 + al; reciteTimer.msg = currentLang() === "en" ? "End of today's portion" : "انتهى ورد التدبّر";
+    reciteTimer.mode = "upto"; reciteTimer.stopKey = sl * 1000 + al; reciteTimer.msg = currentLang() === "en" ? "Recitation of the portion ended" : "انتهت تلاوة الورد";
     playAyah(s0, a0, true);
   }, 600);
 }
