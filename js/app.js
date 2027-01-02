@@ -3685,7 +3685,25 @@ function toggleHifz(force){
 /* 🎙️ تسجيل التسميع في وضع الحفظ: يبقى على الجهاز فقط (آخر تسجيل لكل صفحة) */
 const REC_CACHE = "quran-rec-v1";
 const rec = { mr: null, chunks: [], stream: null, t0: 0, timer: null, page: 0 };
-function recKey(p){ return new URL("rec/p" + p, location.href).href; }
+/* كل تسجيل يُحفظ بمعرّف «الصفحة-الوقت» (والتسجيلات القديمة بمعرّف الصفحة وحدها) */
+function recKey(id){ return new URL("rec/p" + id, location.href).href; }
+function recPageOf(id){ return parseInt(String(id), 10) || 0; }
+async function recIds(){
+  try { return (await (await caches.open(REC_CACHE)).keys()).map(r => (/rec\/p(\d+(?:-\d+)?)$/.exec(r.url) || [])[1]).filter(Boolean); } catch (e) { return []; }
+}
+async function recLatestId(p){
+  const meta = recMeta();
+  const ids = (await recIds()).filter(id => recPageOf(id) === p);
+  ids.sort((x, y) => ((meta[y] || {}).t || 0) - ((meta[x] || {}).t || 0));
+  return ids[0] || "";
+}
+async function recSave(p, blob, t0){
+  const id = p + "-" + Date.now();
+  try { const c = await caches.open(REC_CACHE); await c.put(recKey(id), new Response(blob, { headers: { "Content-Type": blob.type } })); } catch (e) { return ""; }
+  const meta = recMeta(); meta[id] = { t: Date.now(), d: Math.round((Date.now() - t0) / 1000), p }; saveRecMeta(meta);
+  try { updateQuranTiles(); } catch (e) {}
+  return id;
+}
 function recOn(){ return !!(rec.mr && rec.mr.state === "recording"); }
 async function hifzRecToggle(){
   if (recOn()) { rec.mr.stop(); return; }
@@ -3714,8 +3732,7 @@ async function hifzRecToggle(){
     updateRecUI();
     const blob = new Blob(rec.chunks, { type: mr.mimeType || "audio/webm" });
     if (blob.size < 500) return;
-    try { const c = await caches.open(REC_CACHE); await c.put(recKey(rec.page), new Response(blob, { headers: { "Content-Type": blob.type } })); } catch (e) {}
-    const meta = recMeta(); meta[rec.page] = { t: Date.now(), d: Math.round((Date.now() - rec.t0) / 1000) }; saveRecMeta(meta);
+    await recSave(rec.page, blob, rec.t0);
     try { updateQuranTiles(); } catch (e) {}
     refreshRecBtn();
     if (hifz.on) openRecSheet(rec.page, blob);
@@ -3735,11 +3752,11 @@ function updateRecUI(){
 async function refreshRecBtn(){
   const b = document.getElementById("hifzMyRec"); if (!b) return;
   let has = false;
-  try { has = !!(await (await caches.open(REC_CACHE)).match(recKey(mushafPage))); } catch (e) {}
+  try { has = !!(await recLatestId(mushafPage)); } catch (e) {}
   b.hidden = !has;
 }
 async function openRecSheet(p, blob){
-  if (!blob) { try { const r = await (await caches.open(REC_CACHE)).match(recKey(p)); if (r) blob = await r.blob(); } catch (e) {} }
+  if (!blob) { try { const id = await recLatestId(p); const r = id && await (await caches.open(REC_CACHE)).match(recKey(id)); if (r) blob = await r.blob(); } catch (e) {} }
   if (!blob) { showToast(tr("لا يوجد تسجيل لهذه الصفحة.")); return; }
   const url = URL.createObjectURL(blob);
   const wrap = document.createElement("div"); wrap.className = "rec-sheet";
@@ -3771,44 +3788,45 @@ async function openRecSheet(p, blob){
 /* 🎙 «تسجيلاتي»: كل تسجيلات التسميع المحفوظة على الجهاز */
 function recMeta(){ const m = lsJSON("recMeta", {}, isObj); return m || {}; }
 function saveRecMeta(m){ try { localStorage.setItem("recMeta", JSON.stringify(m)); } catch (e) {} }
-async function recPages(){
-  try { return (await (await caches.open(REC_CACHE)).keys()).map(r => +(/rec\/p(\d+)$/.exec(r.url) || [])[1]).filter(Boolean); } catch (e) { return []; }
-}
-async function deleteRec(p){
-  try { await (await caches.open(REC_CACHE)).delete(recKey(p)); } catch (e) {}
-  const m = recMeta(); delete m[p]; saveRecMeta(m);
+async function recPages(){ return recIds(); }
+async function deleteRec(id){
+  if (typeof id === "number") id = await recLatestId(id);   // من نافذة التسجيل القديمة: آخر تسجيل للصفحة
+  if (!id) return;
+  try { await (await caches.open(REC_CACHE)).delete(recKey(id)); } catch (e) {}
+  const m = recMeta(); delete m[id]; saveRecMeta(m);
   try { updateQuranTiles(); } catch (e) {}
 }
 let recListAudio = null;
 const RP_SVG = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const RP_PLAY = RP_SVG('<polygon points="7 4 19 12 7 20 7 4"/>'), RP_PAUSE = RP_SVG('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>');
 async function openRecList(){
-  const pages = await recPages(), meta = recMeta();
-  pages.sort((a, b) => ((meta[b] || {}).t || 0) - ((meta[a] || {}).t || 0));
+  const ids = await recIds(), meta = recMeta();
+  ids.sort((a, b) => ((meta[b] || {}).t || 0) - ((meta[a] || {}).t || 0));
+  const pages = ids;
   const wrap = document.createElement("div"); wrap.className = "rec-list";
   if (!pages.length) {
     wrap.innerHTML = `<p class="tf-range">${tr("لا توجد تسجيلات. سجّل من وضع الحفظ في المصحف.")}</p>`;
   }
-  pages.forEach(p => {
-    const m = meta[p] || {};
+  pages.forEach(id => {
+    const m = meta[id] || {}, p = recPageOf(id);
     const row = document.createElement("div"); row.className = "bm-row rec-row";
     const play = document.createElement("button"); play.type = "button"; play.className = "rec-play"; play.innerHTML = RP_PLAY; play.setAttribute("aria-label", tr("تشغيل التسجيل"));
     const info = document.createElement("div"); info.className = "bm-info";
     info.innerHTML = "<b></b><small></small>";
     info.querySelector("b").textContent = "سورة " + surahOfPage(p).n + " · صفحة " + toArabicDigits(p);
-    const when = m.t ? new Date(m.t).toLocaleDateString(currentLang() === "en" ? "en-GB" : "ar-SA-u-ca-gregory-nu-arab", { day: "numeric", month: "long" }) : "";
+    const when = m.t ? new Date(m.t).toLocaleString(currentLang() === "en" ? "en-GB" : "ar-SA-u-ca-gregory-nu-arab", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) : "";
     const dur = m.d ? "\u2066" + toArabicDigits(Math.floor(m.d / 60)) + ":" + toArabicDigits(String(m.d % 60).padStart(2, "0")) + "\u2069" : "";
     info.querySelector("small").textContent = [when, dur].filter(Boolean).join(" · ");
     const go = document.createElement("button"); go.type = "button"; go.className = "bm-go"; go.textContent = tr("فتح الصفحة");
     go.onclick = () => { closeSheet(); openMushaf(p, "hifz"); setTimeout(() => { try { toggleHifz(true); } catch (e) {} }, 700); };
     const del = document.createElement("button"); del.type = "button"; del.className = "rec-del"; del.innerHTML = RP_SVG('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'); del.setAttribute("aria-label", tr("حذف التسجيل"));
-    del.onclick = async () => { if (recListAudio) recListAudio.pause(); await deleteRec(p); showToast(tr("حُذف التسجيل")); openRecList(); };
+    del.onclick = () => appConfirm(tr("هل تريد حذف هذا التسجيل؟"), tr("نعم، احذفه"), async () => { if (recListAudio) recListAudio.pause(); await deleteRec(id); showToast(tr("حُذف التسجيل")); openRecList(); });
     play.onclick = async () => {
-      if (recListAudio && recListAudio._p === p && !recListAudio.paused) { recListAudio.pause(); play.innerHTML = RP_PLAY; return; }
+      if (recListAudio && recListAudio._p === id && !recListAudio.paused) { recListAudio.pause(); play.innerHTML = RP_PLAY; return; }
       if (recListAudio) { recListAudio.pause(); wrap.querySelectorAll(".rec-play").forEach(b => b.innerHTML = RP_PLAY); }
       try {
-        const r = await (await caches.open(REC_CACHE)).match(recKey(p)); if (!r) return;
-        recListAudio = new Audio(URL.createObjectURL(await r.blob())); recListAudio._p = p;
+        const r = await (await caches.open(REC_CACHE)).match(recKey(id)); if (!r) return;
+        recListAudio = new Audio(URL.createObjectURL(await r.blob())); recListAudio._p = id;
         recListAudio.onended = () => { play.innerHTML = RP_PLAY; };
         await recListAudio.play(); play.innerHTML = RP_PAUSE;
       } catch (e) { showToast(tr("تعذّر تشغيل التسجيل")); }
@@ -3982,10 +4000,14 @@ async function onAyahTap(x, y){
 function openAyahMenu(s, a){
   const name = quranSurahs[s - 1].n;
   openSheet("سورة " + name + " · الآية " + a, `<div class="opt-grid one ayah-menu">
+    <button class="opt" onclick="ayahMenuPlayOne(${s},${a})">🎧 استمع لهذه الآية فقط</button>
     <button class="opt" onclick="ayahMenuPlay(${s},${a})">🎧 الاستماع من هذه الآية</button>
     <button class="opt" onclick="ayahMenuPick(${s},${a})">🔁 تحديد آيات للاستماع والتكرار</button>
     <button class="opt" onclick="ayahSel.menu=false;closeSheet();openTafsir(${s},${a})">📘 التفسير</button>
+    ${mushafCtx === "hifz" ? `<button class="opt" onclick="openHifzNote(${s},${a})">📝 ملاحظة حفظ${hifzNoteGet(s, a) ? " ✓" : ""}</button>` : ""}
     <button class="opt" onclick="ayahMenuCopy(${s},${a})">📋 نسخ الآية</button>
+    <button class="opt" onclick="ayahMenuShare(${s},${a})">📤 مشاركة نص</button>
+    <button class="opt" onclick="ayahMenuImage(${s},${a})">🖼 مشاركة صورة</button>
     ${audioDlSet().has(s) ? `<button class="opt" onclick="openAudioDlSheet()">✅ تلاوة السورة محفوظة دون إنترنت</button>` : audioPartSet().has(s) ? `<button class="opt" onclick="downloadSurahAudio(${s})">⬇️ إكمال تحميل تلاوة سورة ${name}</button>` : `<button class="opt" onclick="downloadSurahAudio(${s})">⬇️ تحميل تلاوة سورة ${name} للاستماع دون إنترنت</button>`}
   </div>`);
   ayahSel.menu = true;
@@ -4076,6 +4098,7 @@ function renderTxtPage(p){
   box.classList.toggle("hifz", hifz.on);
   box.style.fontFamily = "qpcp" + p;
   box.classList.toggle("tl-open", p <= 2);
+  try { hifzNoteMarks(); } catch (e) {}
 }
 function fitTxtPage(){
   const page = document.getElementById("mrPage"), stage = document.getElementById("mrStage"), box = document.getElementById("mrTxt");
@@ -4823,6 +4846,8 @@ function onAyahEnded(){
     if (i < 0) { clearReciteTimer(); }
     else {
       const EN = currentLang() === "en";
+      if ((reciteTimer.each || 1) > 1 && (reciteTimer.eachDone || 1) < reciteTimer.each) { reciteTimer.eachDone = (reciteTimer.eachDone || 1) + 1; startAudio(ayahUrl(recite.s, recite.a)); updateReciteUI(); return; }
+      reciteTimer.eachDone = 1;
       if (i + 1 < L.length) { reciteTimer.idx = i + 1; const k = L[i + 1]; playAyah(Math.floor(k / 1000), k % 1000, true); updateReciteUI(); return; }
       if (reciteTimer.loop < reciteTimer.loops) {
         reciteTimer.loop++; reciteTimer.idx = 0;
@@ -5190,7 +5215,7 @@ function timerStopsAfter(s, a, nx){
 }
 function clearReciteTimer(){
   clearTimeout(reciteTimer.handle);
-  reciteTimer.mode = ""; reciteTimer.expired = false; reciteTimer.loops = 0; reciteTimer.list = null;
+  reciteTimer.mode = ""; reciteTimer.expired = false; reciteTimer.loops = 0; reciteTimer.list = null; reciteTimer.each = 1; reciteTimer.eachDone = 1;
   document.getElementById("raTimer")?.classList.remove("on");
 }
 
@@ -6018,6 +6043,7 @@ function updateTadBar(p){
   const reader = document.getElementById("mushafReader"); if (!reader) return;
   let bar = document.getElementById("tadBar");
   const drop = () => { if (bar) { bar.remove(); try { fitMushafPage(); } catch (e) {} } };
+  if (mushafCtx !== "hifz") { try { hzToolLeave(); } catch (e) {} }
   if (mushafCtx !== "tad" && mushafCtx !== "hifz") return drop();
   if (typeof MUSHAF_AYAT === "undefined" || !recite.index) {
     // بيانات الآيات لم تُحمَّل بعد: نحمّلها ثم نُظهر الشريط
@@ -6034,6 +6060,9 @@ function updateTadBar(p){
     const bottom = reader.querySelector(".mr-bottom");
     if (bottom) reader.insertBefore(bar, bottom); else reader.appendChild(bar);
   }
+  if (mushafCtx === "hifz") { hzToolRender(bar, info, p); try { fitMushafPage(); } catch (e) {} return; }
+  bar.classList.remove("hz-tools");
+  if (!bar.querySelector(".tb-done")) bar.innerHTML = '<span class="tb-l"></span><div class="tb-btns"><button type="button" class="tb-listen"></button><button type="button" class="tb-tafsir"></button><button type="button" class="tb-done"></button></div>';
   bar.querySelector(".tb-done").onclick = info.done;
   const isTad = mushafCtx === "tad";
   bar.classList.add("two");
@@ -6070,7 +6099,7 @@ function updateTadBar(p){
 function hifzDoneFromReader(){
   hifzDone();
   const bar = document.getElementById("tadBar"); if (bar) bar.remove();
-  try { fitMushafPage(); } catch (e) {}
+  try { if (mushafCtx === "hifz") updateTadBar(mushafPage); fitMushafPage(); } catch (e) {}
 }
 function tadDoneFromReader(){
   tadDone();
@@ -6296,23 +6325,39 @@ function hifzRangeLabel(seq, from, to){
 }
 function hifzRecent(h){
   const hist = h.hist || [];
-  const last = hist.slice(-5);
+  const last = hist.slice(-(+h.recN || 5));
   return last.length ? [last[0][0], last[last.length - 1][1]] : null;
 }
-function hifzFar(h, seq){
+/* المحفوظ القديم: ما حفظته في الخطة قبل المراجعة القريبة، ومعه «السور المحفوظة» التي حدّدتها خارج ترتيب الخطة */
+function hifzFarSeq(h, seq){
   const rec = hifzRecent(h);
   const oldEnd = rec ? rec[0] : h.pos;
+  const pool = seq.slice(0, Math.max(0, oldEnd));
+  let sel = []; try { sel = getHifzSurahs(); } catch (e) {}
+  if (sel.length) {
+    const nw = hifzNew(h, seq);
+    const inPlan = new Set(seq.slice(0, nw ? nw[1] : h.pos));
+    sel.slice().sort((x, y) => x - y).forEach(su => {
+      for (let i = hifzSurahStart[su]; i < hifzSurahStart[su + 1]; i++) if (!inPlan.has(i)) pool.push(i);
+    });
+  }
+  return pool;
+}
+function hifzFar(h, seq){
+  const pool = hifzFarSeq(h, seq);
+  const oldEnd = pool.length;
   if (oldEnd <= 0) return null;
   let start = (h.far || 0) >= oldEnd ? 0 : (h.far || 0);
   const pages = new Set();
   let end = start;
   while (end < oldEnd) {
-    const [s, a] = HZA[seq[end]];
+    const [s, a] = HZA[pool[end]];
     const pg = recite.index ? recite.index[s * 1000 + a] : Math.floor(end / 15);
     if (!pages.has(pg) && pages.size >= h.farPages) break;
     pages.add(pg); end++;
   }
-  return [start, end];
+  const r = [start, end]; r.seq = pool;
+  return r;
 }
 /* مقطع من صورة صفحة مصحف المدينة يضم آيات معيّنة، مع تظليل خفيف للآيات
    (طبقة فوق الصورة فقط، والصورة نفسها لا تتغير). الصور تُحمَّل عند ظهورها. */
@@ -6451,7 +6496,7 @@ async function renderHifzCard(){
   const rec = hifzRecent(h), far = hifzFar(h, seq);
   const revBlock = (title, r, kind) => r ? `
     <div class="hz-rev">
-      <div class="hz-range"><b>${title}</b><span>${hifzRangeLabel(seq, r[0], r[1])}</span></div>
+      <div class="hz-range"><b>${title}</b><span>${hifzRangeLabel(r.seq || seq, r[0], r[1])}</span></div>
       <div class="td-tools">
         <button onclick="hifzListen('${kind}')">🎧 استمع</button>
         <button onclick="hifzOpen('${kind}')">📖 المصحف</button>
@@ -6490,15 +6535,20 @@ async function renderHifzCard(){
       <button class="primary" onclick="hifzTestStart()">🙈 اختبرني</button>
       <button onclick="hifzDone()">${doneToday ? "✅ حفظت ورد الغد" : "✅ حفظت ورد اليوم"}</button>
     </div>`;
-  if (hifzSheetOpen()) openHifzToday();
+  if (hifzSheetOpen()) closeSheet();
+  try { if (mushafCtx === "hifz") updateTadBar(mushafPage); } catch (e) {}
 }
 var hifzFullHtml = "";
 function hifzSheetOpen(){ const sh = document.getElementById("sheet"); return sh && !sh.classList.contains("hidden") && document.getElementById("sheetBody")?.querySelector(".hifz-full"); }
-function openHifzToday(){
-  if (!hifzFullHtml) return;
-  openSheet("📗 خطة الحفظ والمراجعة", `<div class="hifz-full">${hifzFullHtml}</div>`);
-  // الآيات بخط المصحف تُرسم بعد أن تصبح في النافذة (كانت تبقى فارغة)
-  clearTimeout(tcropT); tcropT = setTimeout(hydrateTxtCrops, 0);
+/* «افتح ورد الحفظ»: يفتح المصحف مباشرة على الورد، وأدوات الحفظ كلها في شريط المصحف */
+async function openHifzToday(){
+  const h = getHifz(); if (!h) return;
+  try { await loadAyatData(); } catch (e) { return; }
+  buildAyatIndex(); hifzPrep();
+  hzTool.seg = "new"; hzToolReset();
+  const seq = hifzSeq(h), nw = hifzNew(h, seq); if (!nw) return;
+  const p = h.resume && h.resume.pos === h.pos && h.resume.page ? h.resume.page : hifzPageOf(seq, nw[0]);
+  pendingCtx = "hifz"; openMushaf(p);
 }
 function hifzSurahOptions(sel){
   return quranSurahs.map((x, i) => `<option value="${i + 1}" ${i + 1 === sel ? "selected" : ""}>${toArabicDigits(i + 1)}. ${x.n}</option>`).join("");
@@ -6517,6 +6567,7 @@ function openHifzSetup(){
         ${hifzUnitField("hzUnit", "half")}</label>
       <label>المراجعة البعيدة كل يوم
         <select id="hzFar"><option value="1">صفحة واحدة</option><option value="2" selected>صفحتان</option><option value="4">٤ صفحات</option><option value="10">نصف جزء</option></select></label>
+      <label>المراجعة القريبة <select id="hzRecN"><option value="3">آخر ٣ أوراد</option><option value="5" selected>آخر ٥ أوراد</option><option value="7">آخر ٧ أوراد</option></select></label>
       <label>سور أحفظها مسبقًا من البداية <select id="hzPre">${Array.from({ length: 41 }, (_, i) => `<option value="${i}">${i ? toArabicDigits(i) + " سورة" : "لا شيء"}</option>`).join("")}</select></label>
     </div>
     <div class="sheet-actions"><button class="primary" onclick="startHifz()">ابدأ الخطة</button></div>`);
@@ -6527,9 +6578,10 @@ async function startHifz(){
   const unit = readHifzUnit("hzUnit");
   const farPages = +document.getElementById("hzFar").value;
   const pre = +document.getElementById("hzPre").value;
+  const recN = +(document.getElementById("hzRecN") || {}).value || 5;
   try { await loadAyatData(); buildAyatIndex(); } catch (e) { appAlert("تعذّر تحميل بيانات المصحف. تأكد من الاتصال."); return; }
   hifzPrep();
-  const h = { dir, from, unit, farPages, pos: 0, far: 0, hist: [], start: todayKey(), last: "", days: 0, streak: 0 };
+  const h = { dir, from, unit, farPages, recN, pos: 0, far: 0, hist: [], start: todayKey(), last: "", days: 0, streak: 0 };
   if (pre) {   // السور المحفوظة مسبقًا تدخل في المراجعة البعيدة
     const seq = hifzSeq(h);
     let k = 0, n = 0;
@@ -6564,9 +6616,10 @@ function hifzRangeOf(kind){
   const seq = hifzSeq(h);
   const r = kind === "new" ? hifzNew(h, seq) : kind === "rec" ? hifzRecent(h) : hifzFar(h, seq);
   if (!r) return null;
-  const [s, a] = HZA[seq[r[0]]];
-  const [s2, a2] = HZA[seq[r[1] - 1]];
-  const keys = []; for (let k = r[0]; k < r[1]; k++) { const [x, y] = HZA[seq[k]]; keys.push(x * 1000 + y); }
+  const sq = r.seq || seq;
+  const [s, a] = HZA[sq[r[0]]];
+  const [s2, a2] = HZA[sq[r[1] - 1]];
+  const keys = []; for (let k = r[0]; k < r[1]; k++) { const [x, y] = HZA[sq[k]]; keys.push(x * 1000 + y); }
   return { s, a, s2, a2, keys };
 }
 function hifzOpen(kind){
@@ -6584,7 +6637,7 @@ function hifzResumeText(h, seq, nw){
   } catch (e) { return ""; }
 }
 function hifzTafsir(){ const r = hifzRangeOf("new"); if (r) openTafsir(r.s, r.a); }
-async function hifzListen(kind){
+async function hifzListen(kind, opt){
   pendingCtx = "hifz";
   unlockReciteAudio();
   try { await loadAyatData(); } catch (e) { return; }
@@ -6593,16 +6646,17 @@ async function hifzListen(kind){
   const p0 = recite.index[r.s * 1000 + r.a];
   const rd = document.getElementById("mushafReader");
   if (!rd || rd.classList.contains("hidden") || mushafCtx !== "hifz") { pendingCtx = "hifz"; openMushaf(p0); } else if (mushafPage !== p0) showMushafPage(p0);
-  const times = kind === "new" ? 3 : 1, EN = currentLang() === "en";
+  const o = opt || hzListenOpt(kind);
+  const times = Math.max(1, +o.w || 1), each = Math.max(1, +o.e || 1), EN = currentLang() === "en";
   setTimeout(() => {
     recite.active = true; recite.repeat = false;
     reciteRange.on = false;
     // آيات الورد بترتيب الخطة نفسه، ويتوقف بعد آخرها، ويعيد الحفظ الجديد ٣ مرات
-    reciteTimer.mode = "list"; reciteTimer.list = r.keys; reciteTimer.idx = 0; reciteTimer.loops = times; reciteTimer.loop = 1;
+    reciteTimer.mode = "list"; reciteTimer.list = r.keys; reciteTimer.idx = 0; reciteTimer.loops = times; reciteTimer.loop = 1; reciteTimer.each = each; reciteTimer.eachDone = 1;
     reciteTimer.msg = EN ? "Recitation of the portion ended" : (times > 1 ? "✅ انتهى تكرار الورد" : "انتهت تلاوة الورد");
     playAyah(r.s, r.a, true);
     updateReciteUI();
-    if (times > 1 && typeof showToast === "function") showToast(EN ? "🔁 The portion repeats 3 times" : "🔁 يتكرر الورد ٣ مرات ثم يتوقف");
+    if (times > 1 && typeof showToast === "function") showToast(EN ? "🔁 The portion repeats " + times + " times" : "🔁 يتكرر الورد " + numL(times) + (times <= 10 ? " مرات" : " مرة") + " ثم يتوقف");
   }, 600);
 }
 function openHifzEdit(){
@@ -6613,6 +6667,8 @@ function openHifzEdit(){
         ${hifzUnitField("hzUnitE", h.unit)}</label>
       <label>المراجعة البعيدة كل يوم
         <select id="hzFarE">${[[1,"صفحة واحدة"],[2,"صفحتان"],[4,"٤ صفحات"],[10,"نصف جزء"]].map(([v,t]) => `<option value="${v}" ${v === h.farPages ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>المراجعة القريبة
+        <select id="hzRecNE">${[[3,"آخر ٣ أوراد"],[5,"آخر ٥ أوراد"],[7,"آخر ٧ أوراد"]].map(([v,t]) => `<option value="${v}" ${v === (+h.recN || 5) ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     </div>
     <div class="sheet-actions">
       <button class="primary" onclick="saveHifzEdit()">حفظ التعديل</button>
@@ -6624,6 +6680,7 @@ function saveHifzEdit(){
   const h = getHifz(); if (!h) return;
   h.unit = readHifzUnit("hzUnitE");
   h.farPages = +document.getElementById("hzFarE").value;
+  h.recN = +document.getElementById("hzRecNE").value || 5;
   saveHifz(h); closeSheet(); renderHifzCard();
 }
 function hifzBack(){
@@ -7568,6 +7625,220 @@ async function renderShareCanvas(o){
 }
 
 /* =========================================================
+   📗 أدوات الحفظ في المصحف: الجديد / آخر ما حفظت / القديم، استمع، تسجيل، حفظت
+   ========================================================= */
+const hzTool = { seg: "new", phase: "idle", mr: null, stream: null, chunks: [], t0: 0, timer: null, url: "", audio: null, hidOwn: false };
+const HZ_SEGS = [["new", "الحفظ الجديد", "New"], ["rec", "آخر ما حفظت", "Recent"], ["far", "المحفوظ القديم", "Older"]];
+function hzListenOpt(kind){
+  let o = null; try { o = JSON.parse(localStorage.getItem("hzListenOpt") || "null"); } catch (e) {}
+  o = o && typeof o === "object" ? o : {};
+  const k = o[kind] || {};
+  return { w: +k.w || (kind === "new" ? 3 : 1), e: +k.e || 1 };
+}
+function hzListenSave(kind, w, e){
+  let o = {}; try { o = JSON.parse(localStorage.getItem("hzListenOpt") || "{}") || {}; } catch (x) {}
+  o[kind] = { w, e }; try { localStorage.setItem("hzListenOpt", JSON.stringify(o)); } catch (x) {}
+}
+function hzOpenListen(){
+  const kind = hzTool.seg, o = hzListenOpt(kind);
+  const opts = (vals, cur) => vals.map(v => `<option value="${v}" ${v === cur ? "selected" : ""}>${numL(v)}</option>`).join("");
+  openSheet("🎧 " + tr("الاستماع"), `
+    <div class="rp-grid hz-setup">
+      <label>${tr("تكرار الورد")} <select id="hzLw">${opts([1, 2, 3, 5, 7, 10, 20], o.w)}</select></label>
+      <label>${tr("تكرار كل آية")} <select id="hzLe">${opts([1, 2, 3, 5, 10], o.e)}</select></label>
+    </div>
+    <p class="tf-range">${tr("يتوقف بعد آخر آية في المقطع. ولآية واحدة أو نطاق تختاره: اضغط على الآية.")}</p>
+    <div class="sheet-actions"><button class="primary" onclick="hzListenGo()">▶ ${tr("ابدأ")}</button></div>`);
+}
+function hzListenGo(){
+  const w = +document.getElementById("hzLw").value || 1, e = +document.getElementById("hzLe").value || 1;
+  hzListenSave(hzTool.seg, w, e); closeSheet();
+  hifzListen(hzTool.seg, { w, e });
+}
+function hzSegs(){
+  const h = getHifz(); if (!h) return [];
+  const seq = hifzSeq(h);
+  return HZ_SEGS.filter(([k]) => k === "new" ? !!hifzNew(h, seq) : k === "rec" ? !!hifzRecent(h) : !!hifzFar(h, seq));
+}
+function hzSegPages(kind){
+  const h = getHifz(); if (!h) return [];
+  const seq = hifzSeq(h);
+  const r = kind === "new" ? hifzNew(h, seq) : kind === "rec" ? hifzRecent(h) : hifzFar(h, seq);
+  if (!r) return [];
+  const sq = r.seq || seq;
+  const out = []; for (let k = r[0]; k < r[1]; k++) { const pg = hifzPageOf(sq, k); if (pg && out.indexOf(pg) < 0) out.push(pg); }
+  return out;
+}
+function hzSetSeg(k){
+  if (hzTool.phase === "rec") return;
+  hzTool.seg = k; hzToolReset();
+  const pages = hzSegPages(k);
+  if (pages.length && pages.indexOf(mushafPage) < 0) showMushafPage(pages[0]); else updateTadBar(mushafPage);
+}
+function hzToolRender(bar, info, p){
+  const EN = currentLang() === "en";
+  bar.classList.add("two", "hz-tools"); bar.classList.remove("after");
+  const segs = hzSegs();
+  if (!segs.some(([k]) => k === hzTool.seg)) hzTool.seg = "new";
+  const h = getHifz(), seq = h ? hifzSeq(h) : [];
+  const r = hzTool.seg === "new" ? hifzNew(h, seq) : hzTool.seg === "rec" ? hifzRecent(h) : hifzFar(h, seq);
+  const pages = hzSegPages(hzTool.seg), inSeg = pages.indexOf(p) >= 0;
+  if (hzTool.seg === "new" && inSeg) { try { if (h && !(h.resume && h.resume.pos === h.pos && h.resume.page === p)) { h.resume = { pos: h.pos, page: p }; saveHifz(h); } } catch (e) {} }
+  let label;
+  if (hzTool.phase === "rec") label = "🔴 " + tr("جارٍ التسجيل") + ' <span class="hb-time"></span> · ' + tr("اقرأ من حفظك");
+  else if (hzTool.phase === "review") label = tr("استمع لتسجيلك وقارنه بالمكتوب");
+  else if (!inSeg) label = info.today && hzTool.seg === "new" ? tr("أتممت ورد اليوم ✅") : tr("خارج المقطع") + " · " + escHtml(tadWhereShort(pages));
+  else label = (info.today && hzTool.seg === "new" ? tr("ورد الغد") : tr(HZ_SEGS.find(x => x[0] === hzTool.seg)[1])) + ": " + escHtml(r ? hifzRangeLabel(r.seq || seq, r[0], r[1]) : "");
+  let btns;
+  if (hzTool.phase === "rec") btns = `<button type="button" class="primary" onclick="hzRecStop()">⏹ ${tr("إيقاف")}</button><button type="button" onclick="hzRecCancel()">${tr("إلغاء")}</button>`;
+  else if (hzTool.phase === "review") btns = `<button type="button" class="hb-play" onclick="hzRecPlay()">${hzTool.audio && !hzTool.audio.paused ? "⏸ " + tr("إيقاف مؤقت") : "▶ " + tr("تسجيلي")}</button>`
+    + (hzTool.seg === "new" ? `<button type="button" class="primary" onclick="hzMastered()">✅ ${tr("أتقنته")}</button><button type="button" onclick="hzAgain()">🔁 ${tr("أعيده غدًا")}</button>`
+      : `<button type="button" class="primary" onclick="hzToolReset(true)">✓ ${tr("إنهاء")}</button>`);
+  else btns = `<button type="button" onclick="hzOpenListen()">🎧 ${tr("استمع")}</button><button type="button" onclick="hzRecStart()">🎙 ${tr("تسجيل")}</button>`
+    + (hzTool.seg === "new" ? `<button type="button" class="primary" onclick="hifzDoneFromReader()">✅ ${info.today ? tr("حفظت ورد الغد") : tr("حفظت")}</button>` : "");
+  const segHtml = segs.length > 1 ? `<div class="hb-seg" role="tablist">${segs.map(([k, ar, en]) => `<button type="button" role="tab" aria-selected="${k === hzTool.seg}" class="${k === hzTool.seg ? "on" : ""}" ${hzTool.phase === "rec" ? "disabled" : ""} onclick="hzSetSeg('${k}')">${EN ? en : ar}</button>`).join("")}</div>` : "";
+  bar.innerHTML = segHtml + `<span class="tb-l">${label}</span><div class="tb-btns">${btns}</div>`;
+  hzRecTick();
+}
+function hzToolReset(rerender){
+  if (hzTool.audio) { try { hzTool.audio.pause(); } catch (e) {} hzTool.audio = null; }
+  if (hzTool.url) { try { URL.revokeObjectURL(hzTool.url); } catch (e) {} hzTool.url = ""; }
+  if (hzTool.phase === "rec") hzRecCancel(true);
+  hzTool.phase = "idle";
+  if (hzTool.hidOwn) { hzTool.hidOwn = false; try { toggleHifz(false); } catch (e) {} }
+  if (rerender) try { updateTadBar(mushafPage); } catch (e) {}
+}
+function hzToolLeave(){ if (hzTool.phase !== "idle" || hzTool.url) hzToolReset(); }
+function hzHide(on){
+  // «تسجيل»: يُخفى النص كله وتبقى أرقام الآيات (المصحف المكتوب)، والضغط على كلمة يُظهرها
+  if (mushafMode() !== "text") { if (on) showToast(tr("إخفاء النص متاح في المصحف المكتوب")); return; }
+  hifz.on = on;
+  const box = document.getElementById("mrTxt");
+  box?.classList.toggle("hifz", on);
+  box?.querySelectorAll(".w.shown").forEach(w => w.classList.remove("shown"));
+  document.getElementById("mushafReader")?.classList.toggle("hifz-on", on);
+  document.getElementById("mrHifzBtn")?.classList.toggle("on", on);
+  document.getElementById("hifzBar")?.remove();
+  hzTool.hidOwn = on;
+}
+async function hzRecStart(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { showToast(tr("التسجيل غير مدعوم في هذا المتصفح.")); return; }
+  if (recite.active) stopRecite();
+  const pages = hzSegPages(hzTool.seg);
+  if (pages.length && pages.indexOf(mushafPage) < 0) showMushafPage(pages[0]);
+  try { hzTool.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { showToast(tr("لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات المتصفح ثم أعد المحاولة.")); return; }
+  let mr; try { mr = new MediaRecorder(hzTool.stream); } catch (e) { hzTool.stream.getTracks().forEach(t => t.stop()); showToast(tr("التسجيل غير مدعوم في هذا المتصفح.")); return; }
+  hzTool.mr = mr; hzTool.chunks = []; hzTool.page = mushafPage;
+  mr.ondataavailable = e => { if (e.data && e.data.size) hzTool.chunks.push(e.data); };
+  mr.onstop = async () => {
+    clearInterval(hzTool.timer);
+    try { hzTool.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    if (hzTool.cancel) { hzTool.cancel = false; return; }
+    const blob = new Blob(hzTool.chunks, { type: mr.mimeType || "audio/webm" });
+    hzHide(false);
+    document.querySelectorAll("#mrTxt .w.shown").forEach(w => w.classList.remove("shown"));
+    if (blob.size < 500) { hzTool.phase = "idle"; updateTadBar(mushafPage); return; }
+    // يبقى التسجيل على الجهاز فقط، ويظهر في «تسجيلاتي» لصفحة البداية
+    try { await recSave(hzTool.page, blob, hzTool.t0); } catch (e) {}
+    hzTool.url = URL.createObjectURL(blob);
+    hzTool.phase = "review";
+    if (hzTool.seg === "new" || hzTool.seg === "rec" || hzTool.seg === "far") { const pages = hzSegPages(hzTool.seg); if (pages.length && pages.indexOf(mushafPage) < 0) showMushafPage(pages[0]); }
+    updateTadBar(mushafPage);
+    hzRecPlay();
+  };
+  hzTool.cancel = false;
+  mr.start(); hzTool.t0 = Date.now(); hzTool.phase = "rec";
+  hzHide(true);
+  hzTool.timer = setInterval(hzRecTick, 500);
+  updateTadBar(mushafPage);
+}
+function hzRecTick(){
+  const el = document.querySelector("#tadBar .hb-time"); if (!el || hzTool.phase !== "rec") return;
+  const sec = Math.floor((Date.now() - hzTool.t0) / 1000);
+  el.textContent = "\u2066" + numL(Math.floor(sec / 60)) + ":" + (currentLang() === "en" ? String(sec % 60).padStart(2, "0") : toArabicDigits(String(sec % 60).padStart(2, "0"))) + "\u2069";
+}
+function hzRecStop(){ if (hzTool.mr && hzTool.mr.state === "recording") hzTool.mr.stop(); }
+function hzRecCancel(silent){
+  if (hzTool.mr && hzTool.mr.state === "recording") { hzTool.cancel = true; hzTool.mr.stop(); }
+  hzHide(false); hzTool.phase = "idle";
+  if (!silent) updateTadBar(mushafPage);
+}
+function hzRecPlay(){
+  if (!hzTool.url) return;
+  if (!hzTool.audio) { hzTool.audio = new Audio(hzTool.url); hzTool.audio.onended = hzTool.audio.onpause = hzTool.audio.onplay = () => { const b = document.querySelector("#tadBar .hb-play"); if (b) b.textContent = hzTool.audio && !hzTool.audio.paused ? "⏸ " + tr("إيقاف مؤقت") : "▶ " + tr("تسجيلي"); }; }
+  if (hzTool.audio.paused) { if (hzTool.audio.ended) hzTool.audio.currentTime = 0; hzTool.audio.play().catch(() => {}); } else hzTool.audio.pause();
+}
+function hzMastered(){ hzToolReset(); hifzDoneFromReader(); }
+function hzAgain(){
+  hzToolReset();
+  const h = getHifz(); if (h) { planLog(h, todayKey(), "rlog"); saveHifz(h); }
+  updateTadBar(mushafPage);
+  showToast(tr("🔁 يبقى المقطع للمراجعة، يسّر الله لك"));
+}
+
+/* 📝 ملاحظات الحفظ: خاصة بالحفظ ومنفصلة عن دفتر التدبّر */
+function hifzNotes(){ return lsJSON("hifzNotes", {}, isObj); }
+function hifzNoteGet(s, a){ const n = hifzNotes()[s + ":" + a]; return n && n.t ? n : null; }
+function hifzNoteSet(s, a, t){
+  const all = hifzNotes(), k = s + ":" + a;
+  if (String(t || "").trim()) all[k] = { t: String(t), d: todayKey() }; else delete all[k];
+  try { localStorage.setItem("hifzNotes", JSON.stringify(all)); } catch (e) {}
+  try { hifzNoteMarks(); updateHifzNoteCount(); } catch (e) {}
+}
+function hifzNoteMarks(){
+  const box = document.getElementById("mrTxt"); if (!box) return;
+  box.querySelectorAll(".w.m.hn").forEach(w => w.classList.remove("hn"));
+  if (mushafCtx !== "hifz") return;
+  const all = hifzNotes();
+  Object.keys(all).forEach(k => { const [s, a] = k.split(":"); box.querySelectorAll(`.ay[data-s="${s}"][data-a="${a}"] .w.m`).forEach(w => w.classList.add("hn")); });
+}
+function openHifzNote(s, a){
+  ayahSel.menu = false;
+  const n = hifzNoteGet(s, a);
+  openSheet("📝 " + tr("ملاحظة حفظ") + " · " + tr("سورة") + " " + quranSurahs[s - 1].n + " · " + numL(a), `
+    <p class="tf-range">${tr("مثل: متشابهة مع آية أخرى، أو كلمة أخطئ فيها. تُحفظ تلقائيًا، وهي خاصة بالحفظ.")}</p>
+    <textarea id="hzNoteTa" class="td-note" rows="4" dir="auto" oninput="tdGrow(this);hifzNoteSet(${s},${a},this.value)">${escHtml(n ? n.t : "")}</textarea>
+    <div class="sheet-actions"><button class="primary" onclick="closeSheet()">${tr("تم")}</button>${n ? `<button onclick="hifzNoteSet(${s},${a},'');closeSheet()">🗑️ ${tr("حذف")}</button>` : ""}</div>`);
+  setTimeout(() => { const t = document.getElementById("hzNoteTa"); if (t) { tdGrow(t); t.focus(); } }, 50);
+}
+function updateHifzNoteCount(){ const el = document.getElementById("hzNoteCount"); if (el) { const n = Object.keys(hifzNotes()).length; el.textContent = n ? "(" + numL(n) + ")" : ""; } }
+function openHifzNotes(){
+  const all = hifzNotes();
+  const items = Object.entries(all).map(([k, v]) => { const [s, a] = k.split(":").map(Number); return { s, a, v }; })
+    .sort((x, y) => x.s - y.s || x.a - y.a);
+  openSheet("📝 " + tr("ملاحظات الحفظ"), items.length ? `<div class="tad-book">${items.map(x => `
+    <div class="tb-item"><div class="tb-h"><b>${tr("سورة")} ${quranSurahs[x.s - 1].n} · ${tr("الآية")} ${numL(x.a)}</b></div>
+      <div class="tb-note" dir="auto">${escHtml(x.v.t).replace(/\n/g, "<br>")}</div>
+      <div class="tb-act"><button onclick="closeSheet();pendingCtx='hifz';openMushafAtAyah(${x.s},${x.a})">📖 ${tr("المصحف")}</button><button onclick="openHifzNote(${x.s},${x.a})">✏️ ${tr("تعديل")}</button></div></div>`).join("")}</div>`
+    : `<p class="tb-empty">${tr("لا توجد ملاحظات بعد. في مصحف الحفظ اضغط على الآية ثم «ملاحظة حفظ».")}</p>`);
+}
+
+/* قائمة الآية: استماع آية واحدة، ومشاركة نص أو صورة (النص من مصحف التطبيق دون تعديل) */
+async function ayahMenuPlayOne(s, a){
+  unlockReciteAudio();
+  ayahSel.menu = false; closeSheet();
+  if (!recite.active) { try { await loadAyatData(); } catch (e) { return; } buildAyatIndex(); recite.active = true; }
+  reciteRange.on = false;
+  reciteTimer.mode = "upto"; reciteTimer.stopKey = s * 1000 + a; reciteTimer.msg = ""; reciteTimer.list = null;
+  playAyah(s, a, false);
+}
+async function ayahText(s, a){
+  try { if (!self.QURAN_TEXT) await loadScriptOnce("js/quran-text.js"); } catch (e) {}
+  return quranAyahText(s, a);
+}
+async function ayahMenuShare(s, a){
+  const t = await ayahText(s, a); if (!t) { showToast(tr("تعذّر نسخ الآية")); return; }
+  closeSheet();
+  handleDuaCopy("﴿" + t + "﴾ [" + quranSurahs[s - 1].n + ": " + a + "]", "القرآن الكريم");
+}
+async function ayahMenuImage(s, a){
+  const t = await ayahText(s, a); if (!t) { showToast(tr("تعذّر نسخ الآية")); return; }
+  closeSheet();
+  shareCardImage({ kind: "dua", head: "القرآن الكريم", text: "﴿" + t + "﴾", source: "سورة " + quranSurahs[s - 1].n + "، الآية " + toArabicDigits(a), quran: true });
+}
+
+/* =========================================================
    🙈 اختبار الحفظ: تغطية الآيات ثم كشفها بلمسة
    ========================================================= */
 /* اختبار الحفظ قبل التسجيل: تُغطّى آيات الحفظ الجديد، يقرأ من حفظه، ثم يُظهرها ويقيّم نفسه */
@@ -8229,7 +8500,8 @@ function showListenResume(){
   if (!b) return;
   const r = document.getElementById("mushafReader");
   const v = getReciteLast();
-  if (!v || recite.active || !r || r.classList.contains("hidden") || sessionStorage.getItem("listenResumeOff")) { b.classList.add("hidden"); return; }
+  // في ورد الحفظ والتدبّر أدوات الاستماع في شريط الورد، فلا تظهر «أكمل الاستماع» فوقه
+  if (!v || recite.active || !r || r.classList.contains("hidden") || sessionStorage.getItem("listenResumeOff") || mushafCtx === "hifz" || mushafCtx === "tad") { b.classList.add("hidden"); return; }
   const sn = quranSurahs[v.s - 1] ? quranSurahs[v.s - 1].n : "";
   b.querySelector(".lr-txt").textContent = "أكمل الاستماع: سورة " + sn + "، الآية " + toArabicDigits(v.a);
   b.classList.remove("hidden");

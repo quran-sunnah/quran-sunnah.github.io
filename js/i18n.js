@@ -25,6 +25,19 @@ function surahListEn(ar){ return ar.split(" · ").map(surahEnName).join(" · ");
 const ampm = t => t.replace(/(\d{1,2}:\d{2}) ص/g, "$1 AM").replace(/(\d{1,2}:\d{2}) م/g, "$1 PM");
 
 const I18N_EN = {
+  "المراجعة القريبة": "Recent review", "آخر ٣ أوراد": "Last 3 portions", "آخر ٥ أوراد": "Last 5 portions", "آخر ٧ أوراد": "Last 7 portions",
+  "هل تريد حذف هذا التسجيل؟": "Delete this recording?",
+  "نعم، احذفه": "Yes, delete it",
+  "الحفظ الجديد": "New", "آخر ما حفظت": "Recent", "المحفوظ القديم": "Older", "تكرار الورد": "Repeat the portion", "تكرار كل آية": "Repeat each verse",
+  "يتوقف بعد آخر آية في المقطع. ولآية واحدة أو نطاق تختاره: اضغط على الآية.": "It stops after the last verse of the section. For one verse or a range you choose, tap the verse.",
+  "ابدأ": "Start", "جارٍ التسجيل": "Recording", "اقرأ من حفظك": "recite from memory", "استمع لتسجيلك وقارنه بالمكتوب": "Listen to your recording and compare it with the text",
+  "خارج المقطع": "Outside the section", "ورد الغد": "Tomorrow's portion", "إيقاف": "Stop", "إلغاء": "Cancel", "إيقاف مؤقت": "Pause", "تسجيلي": "My recording",
+  "أتقنته": "Mastered", "أعيده غدًا": "Repeat tomorrow", "إنهاء": "Done", "استمع": "Listen", "تسجيل": "Record", "حفظت": "Memorized", "حفظت ورد الغد": "Memorized tomorrow's",
+  "إخفاء النص متاح في المصحف المكتوب": "Hiding the text works in the text mushaf", "🔁 يبقى المقطع للمراجعة، يسّر الله لك": "🔁 The section stays for review",
+  "ملاحظة حفظ": "Memorization note", "📝 ملاحظة حفظ": "📝 Memorization note", "📝 ملاحظة حفظ ✓": "📝 Memorization note ✓", "ملاحظات الحفظ": "Memorization notes", "📝 ملاحظات الحفظ": "📝 Memorization notes", "تم": "Done",
+  "مثل: متشابهة مع آية أخرى، أو كلمة أخطئ فيها. تُحفظ تلقائيًا، وهي خاصة بالحفظ.": "E.g. similar to another verse, or a word you get wrong. Saved automatically; for memorization only.",
+  "لا توجد ملاحظات بعد. في مصحف الحفظ اضغط على الآية ثم «ملاحظة حفظ».": "No notes yet. In the memorization mushaf, tap a verse, then “Memorization note”.",
+  "🎧 استمع لهذه الآية فقط": "🎧 Listen to this verse only", "📤 مشاركة نص": "📤 Share text", "🖼 مشاركة صورة": "🖼 Share image", "الاستماع": "Listening",
   "احفظ": "Memorize", "راجع": "Review", "اختبر نفسك وسجّل": "Test yourself and record", "أتممت ورد اليوم ✅": "Today's portion done ✅",
   "هذا ورد الغد إن أحببت أن تتقدّم.": "This is tomorrow's portion if you'd like to go ahead.",
   "«اختبرني» يغطّي الآيات لتقرأها من حفظك ثم تقارن.": "“Test me” covers the verses so you recite them from memory, then compare.",

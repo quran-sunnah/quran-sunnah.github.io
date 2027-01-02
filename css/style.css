@@ -2923,3 +2923,17 @@ body.night .hz-test .tcrop:not(.revealed)::after{ color:#5eead4; background:rgba
 html[lang=en] .hz-test .tcrop:not(.revealed)::after, html[lang=en] .hz-test .mcrop:not(.revealed)::after{ content:"Tap to reveal"; }
 .hz-rg{ margin:0 0 6px; font-size:14px; font-weight:700; line-height:1.8; }
 .hz-rev .hz-range b{ margin-inline-end:6px; }
+/* 📗 أدوات الحفظ في شريط المصحف */
+.tad-bar.hz-tools .tb-btns > button{ margin:0; padding:8px 6px; min-height:40px; border-radius:12px; border:1px solid var(--primary); background:transparent; color:var(--primary); font:700 13px 'IBM Plex Arabic',sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tad-bar.hz-tools .tb-btns > button.primary{ background:var(--primary); color:#fff; border-color:var(--primary); }
+body.night .tad-bar.hz-tools .tb-btns > button:not(.primary){ color:#5eead4; border-color:#5eead4; }
+.tad-bar .hb-seg{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; padding:3px; border-radius:12px; background:rgba(15,118,110,.08); }
+.tad-bar .hb-seg button{ margin:0; padding:6px 4px; min-height:32px; border:0; border-radius:9px; background:transparent; color:inherit; font:600 12.5px 'IBM Plex Arabic',sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tad-bar .hb-seg button.on{ background:#fff; color:var(--primary); font-weight:800; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.tad-bar .hb-seg button:disabled{ opacity:.45; }
+body.night .tad-bar .hb-seg{ background:rgba(94,234,212,.08); }
+body.night .tad-bar .hb-seg button.on{ background:#0f172a; color:#5eead4; }
+.tad-bar.hz-tools .tb-l{ white-space:normal; line-height:1.6; font-size:13.5px; }
+#mrTxt .w.m.hn{ color:#d97706; }
+body.night #mrTxt .w.m.hn{ color:#fbbf24; }
+.ctx-row .ctx-marks:nth-child(3){ grid-column:1 / -1; }
