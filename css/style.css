@@ -2842,3 +2842,29 @@ body.night.tsb-mode .hdr-tsb .tsb-pick .ui-ic{ color:#5eead4; }
 body.tsb-mode .hdr-tsb{ justify-content:flex-start; }
 #tasbeeh .touch::before{ display:none !important; }
 #tasbeeh .tsb-ztext{ -webkit-mask-image:none !important; mask-image:none !important; }
+/* 🌱 نافذة ورد التدبّر المبسّطة */
+.tad-full .td-head{ display:flex; flex-direction:column; gap:2px; margin-bottom:8px; }
+.tad-full .td-head small{ font-size:13px; opacity:.75; }
+.tad-full .td-head b{ font-size:18px; }
+.tad-full .td-main{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:54px; margin:12px 0 8px; border-radius:16px; border:2px solid var(--primary); background:var(--card); color:var(--primary); font:700 17px 'IBM Plex Arabic',sans-serif; cursor:pointer; }
+.tad-full .td-tools{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tad-full .td-note-box{ margin:12px 0 4px; border:1px solid rgba(0,0,0,.1); border-radius:14px; padding:4px 12px; }
+body.night .tad-full .td-note-box{ border-color:rgba(255,255,255,.12); }
+.tad-full .td-note-box summary{ cursor:pointer; padding:10px 0; font-weight:600; list-style:none; }
+.tad-full .td-note-box summary::-webkit-details-marker{ display:none; }
+.tad-full .td-note-box summary small{ opacity:.6; font-weight:400; }
+.tad-full .td-note-box .td-note{ width:100%; box-sizing:border-box; margin:0 0 8px; }
+.tad-full .td-link{ background:none; border:0; padding:4px 0 10px; color:var(--primary); font:600 14px 'IBM Plex Arabic',sans-serif; cursor:pointer; text-decoration:underline; }
+body.night .tad-full .td-main, body.night .tad-full .td-link{ color:#5eead4; border-color:#5eead4; }
+/* ✍ تدبّرك في الآية والورد */
+.tad-bar .tb-note{ flex:0 0 auto; margin:0; padding:8px 10px; min-height:40px; border-radius:12px; border:1px solid var(--primary); background:transparent; color:var(--primary); font:700 13px 'IBM Plex Arabic',sans-serif; cursor:pointer; white-space:nowrap; }
+.tad-bar .tb-note[hidden]{ display:none; }
+body.night .tad-bar .tb-note{ color:#5eead4; border-color:#5eead4; }
+.tf-tad{ margin:12px 0 4px; border:1px solid rgba(0,0,0,.1); border-radius:14px; padding:2px 12px; }
+body.night .tf-tad{ border-color:rgba(255,255,255,.12); }
+.tf-tad summary{ cursor:pointer; padding:10px 0; font-weight:600; list-style:none; }
+.tf-tad summary::-webkit-details-marker{ display:none; }
+.tf-tad summary small{ opacity:.6; font-weight:400; }
+.tf-tad .td-note{ width:100%; box-sizing:border-box; margin:0 0 10px; }
+.td-resume{ font-size:14px; font-weight:600; color:var(--primary); margin:4px 0; }
+body.night .td-resume{ color:#5eead4; }

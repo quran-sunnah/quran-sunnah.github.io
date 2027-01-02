@@ -4984,6 +4984,11 @@ async function openTafsir(s, a){
         const blk = enBlock(vs.map((v, i) => (multi ? "(" + ays[i] + ") " : "") + v[0]).join(" "), EN_SRC.Q, false, vs.map((v, i) => v[1] ? (multi ? "(" + ays[i] + ") " : "") + v[1] : "").filter(Boolean).join("\n"));
         blk.classList.add("tf-en"); enV = blk.outerHTML; } } catch (e) {} }
     if (tafsirState.s !== s || tafsirState.a !== a) return;
+    let tadCtxOn = false;
+    try {
+      const tt = (mushafCtx === "tad" || pendingCtx === "tad") ? tadActive() : null;
+      if (tt) { const gi = ayahGI(s, last), list = tadWirdAyat(tt); if (list.indexOf(gi) >= 0) { tadCtxOn = true; const r = tadResume(tt); if (!r || r.gi === undefined || list.indexOf(r.gi) < list.indexOf(gi)) tadResumeSet({ gi }); } }
+    } catch (e) {}
     body.innerHTML = enV + range + intro + `<div class="tf-text">${formatTafsir(P.text)}</div>
       <div class="sheet-actions">
         <button onclick="tafsirStep(-1)" ${ (s === 1 && first === 1) ? "disabled" : "" }>▶ السابق</button>
@@ -4991,7 +4996,9 @@ async function openTafsir(s, a){
         <button onclick="shareTafsir()">📋 نسخ / مشاركة</button>
         <button onclick="tafsirStep(1)" ${ (s === 114 && last === cnt) ? "disabled" : "" }>التالي ◀</button>
       </div>
-      ${(mushafCtx === "tad" || pendingCtx === "tad") && (() => { try { return tadActive(); } catch (e) { return null; } })() ? `<div class="sheet-actions"><button class="primary" onclick="closeSheet(); tadDoneFromReader()">${tsbL("تدبّرت هذا الورد ✓", "I reflected on this portion ✓")}</button></div>` : ""}
+      ${(() => { const v = ayahTadGet(s, first); return `<details class="tf-tad"${v ? " open" : ""}><summary>✍️ ${tsbL("تدبّرك في هذه الآية", "Your reflection on this verse")} <small>${tsbL("(اختياري)", "(optional)")}</small></summary>
+        <textarea class="td-note" rows="3" placeholder="${tsbL("يُحفظ في جهازك، ويظهر في دفتر التدبّر", "Saved on your device and shown in the notebook")}" oninput="saveAyahTad(${s},${first},this.value)">${escHtml(v)}</textarea></details>`; })()}
+      ${tadCtxOn ? `<div class="sheet-actions"><button class="primary" onclick="closeSheet(); tadDoneFromReader()">${tsbL("تدبّرت هذا الورد ✓", "I reflected on this portion ✓")}</button></div>` : ""}
       <p class="tf-src">المصدر: تيسير الكريم الرحمن في تفسير كلام المنان، للشيخ عبد الرحمن بن ناصر السعدي.</p>`;
     body.dataset.first = first; body.dataset.last = last;
   } catch (e) {
@@ -5529,6 +5536,64 @@ function tadPortion(t){
   return { idx: out };
 }
 function tadStep(t){ return t.unit === "page" ? 1 : t.unit === "page2" ? 2 : Math.max(1, tadPortion(t).idx.length); }
+/* ===== ✍ تدبّرك في كل آية (اختياري) + حفظ موضعك في ورد التدبّر ===== */
+let HZA_POS = null;
+function ayahGI(s, a){
+  try { hifzPrep(); } catch (e) {}
+  if (!HZA) return -1;
+  if (!HZA_POS || HZA_POS.n !== HZA.length) { HZA_POS = { n: HZA.length, m: new Map() }; HZA.forEach(([x, y], i) => HZA_POS.m.set(x * 1000 + y, i)); }
+  const i = HZA_POS.m.get(s * 1000 + a); return i === undefined ? -1 : i;
+}
+function ayahTadGet(s, a){ const i = ayahGI(s, a); return i < 0 ? "" : (lsJSON("tadNotes", {}, isObj)["v" + i] || ""); }
+function saveAyahTad(s, a, v){
+  const i = ayahGI(s, a); if (i < 0) return;
+  const k = "v" + i;
+  const all = lsJSON("tadNotes", {}, isObj), meta = lsJSON("tadNotesDate", {}, isObj);
+  if (String(v).trim()) { all[k] = v; meta[k] = todayKey(); } else { delete all[k]; delete meta[k]; }
+  localStorage.setItem("tadNotes", JSON.stringify(all)); localStorage.setItem("tadNotesDate", JSON.stringify(meta));
+}
+/* آيات ورد التدبّر بالترتيب العام */
+function tadWirdAyat(t){
+  const P = tadPortion(t);
+  if (!P.page) return P.idx.slice();
+  const out = [];
+  (P.pages || [P.page]).forEach(pg => (MUSHAF_AYAT[pg] ? MUSHAF_AYAT[pg][2] : []).forEach(([x, y]) => { const i = ayahGI(x, y); if (i >= 0 && out.indexOf(i) < 0) out.push(i); }));
+  return out;
+}
+/* موضعك في ورد اليوم: آخر آية فتحت تفسيرها وآخر صفحة كنت فيها */
+function tadResume(t){ t = t || getTad(); return t && t.resume && t.resume.k === tadKey(t) ? t.resume : null; }
+function tadResumeSet(part){
+  const t = getTad(); if (!t) return;
+  const r = tadResume(t) || { k: tadKey(t) };
+  Object.assign(r, part); t.resume = r; saveTad(t);
+  if (part.gi !== undefined) { try { const rd = document.getElementById("mushafReader"); if (rd && !rd.classList.contains("hidden")) updateTadBar(mushafPage); } catch (e) {} }
+}
+/* «تدبّرت ٣ من ٨ آيات · تابع من الآية ٤» */
+function tadProgress(t){
+  try {
+    const r = tadResume(t); if (!r || r.gi === undefined) return null;
+    const list = tadWirdAyat(t), pos = list.indexOf(r.gi); if (pos < 0) return null;
+    const nx = list[pos + 1];
+    return { done: pos + 1, total: list.length, next: nx === undefined ? null : HZA[nx] };
+  } catch (e) { return null; }
+}
+function tadProgressText(t){
+  const g = tadProgress(t); if (!g) return "";
+  const EN = currentLang() === "en";
+  const head = EN ? `Reflected on ${g.done} of ${g.total} verses` : `تدبّرت ${numL(g.done)} من ${numL(g.total)} ${g.total > 10 ? "آية" : "آيات"}`;
+  if (!g.next) return head;
+  const [ns, na] = g.next;
+  return head + (EN ? ` · continue from verse ${na}` : ` · تابع من الآية ${numL(na)}` + (g.next[0] !== (HZA[tadWirdAyat(t)[0]] || [])[0] ? " من سورة " + quranSurahs[ns - 1].n : ""));
+}
+function openWirdTadNote(){
+  const t = getTad(); if (!t) return;
+  const EN = currentLang() === "en", TL = (x, y) => EN ? y : x;
+  const note = lsJSON("tadNotes", {}, isObj)[tadKey(t)] || "";
+  openSheet(TL("تدبّرك في هذا الورد", "Your reflection on this portion"),
+    `<div class="tad-full"><textarea id="tadNote" class="td-note" rows="6" placeholder="${TL("فائدة أو معنى وقفت عنده، يُحفظ في جهازك", "A lesson or meaning you paused at — saved on your device")}" oninput="saveTadNote(this.value)">${escHtml(note)}</textarea>
+     <div class="sheet-actions"><button class="primary" onclick="closeSheet()">${TL("تم", "Done")}</button></div></div>`);
+  setTimeout(() => document.getElementById("tadNote")?.focus(), 80);
+}
 function tadKey(t){ return tadPageUnit(t.unit) ? "p" + t.pos : "a" + t.pos; }
 
 async function renderTadabburCard(){
@@ -5577,27 +5642,37 @@ async function renderTadabburCard(){
     <div class="kh-bar"><span style="width:${pct}%"></span></div>
     <div class="kh-row"><span>أنجزت ${pct}٪ من القرآن</span></div>
     <div class="kh-row kh-range">${doneToday ? "✅ تدبّرت ورد اليوم · التالي: " : "ورد اليوم: "}${where}</div>
+    ${!doneToday && tadProgressText(t) ? `<div class="kh-row td-resume">${tadProgressText(t)}</div>` : ""}
     <div class="kh-actions">
       <button class="primary" onclick="openTadToday()">🌱 افتح ورد التدبّر</button>
       <button onclick="openTadEdit()">تعديل</button>
       <button onclick="openPlanCal('tad')">📆 السجل</button>
     </div>
     ${tadNoteCount() ? `<button class="td-book" onclick="openTadBook()">📓 دفتر التدبّر <small>(${toArabicDigits(tadNoteCount())})</small></button>` : ""}`;
+  /* نافذة الورد مبسّطة: أين الورد، ثم زر واحد واضح للقراءة، ثم أدوات مساعدة، ثم «تدبّرت» */
+  const nc = tadNoteCount();
+  const EN = currentLang() === "en", TL = (x, y) => EN ? y : x;
+  const whereL = EN ? where.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)) : where;
   tadFullHtml = `
-    <div class="kh-top"><b>🌱 ختمة التدبّر · ${tadUnitLabel(t.unit, t)}</b><small>${t.days ? t.days + " يوم" + (t.streak > 1 ? " · 📆 " + t.streak + " متتالية" : "") : ""}</small></div>
-    <div class="kh-bar"><span style="width:${pct}%"></span></div>
-    <div class="kh-row kh-range">أنجزت ${pct}٪ من القرآن</div>
-    ${doneToday ? `<div class="td-done">✅ تدبّرت ورد اليوم، أحسن الله إليك. هذا وِرد الغد إن أحببت أن تتقدّم:</div>` : ""}
-    <div class="td-body">${body}</div>
-    <div class="td-tools">
-      <button onclick="tadTafsir()">📘 التفسير</button>
-      <button onclick="tadOpenMushaf()">📖 المصحف</button>
-      <button onclick="tadListen()">🎧 استمع</button>
+    <div class="td-head">
+      <small>${doneToday ? TL("تدبّرت ورد اليوم، أحسن الله إليك · هذا ورد الغد إن أحببت أن تتقدّم", "Today's portion is done · here is tomorrow's, if you'd like to go ahead") : TL("ورد اليوم", "Today's portion")}</small>
+      <b>${whereL}</b>
     </div>
-    <textarea id="tadNote" class="td-note" rows="2" placeholder="✍️ ما تدبّرته من هذا الورد (يُحفظ على جهازك)" oninput="saveTadNote(this.value)">${escHtml(note)}</textarea>
-    <button class="td-book" onclick="openTadBook()">📓 دفتر التدبّر: كل ما كتبته</button>
+    <div class="kh-bar"><span style="width:${pct}%"></span></div>
+    <div class="kh-row kh-range">${TL("أنجزت " + numL(pct) + "٪ من القرآن", pct + "% of the Quran done")}</div>
+    ${tadProgressText(t) ? `<div class="td-resume">${tadProgressText(t)}</div>` : ""}
+    <button class="td-main" onclick="tadOpenMushaf()">📖 ${tadProgress(t) && tadProgress(t).next ? TL("تابع قراءة الورد", "Continue the portion") : TL("اقرأ الورد في المصحف", "Read the portion in the Mushaf")}</button>
+    <div class="td-tools">
+      <button onclick="tadTafsir()">📘 ${TL("التفسير", "Tafsir")}</button>
+      <button onclick="tadListen()">🎧 ${TL("استمع", "Listen")}</button>
+    </div>
+    <details class="td-note-box"${note ? " open" : ""}>
+      <summary>✍️ ${TL("تدبّرك في هذا الورد", "Your reflection on this portion")} <small>${TL("(اختياري)", "(optional)")}</small></summary>
+      <textarea id="tadNote" class="td-note" rows="3" placeholder="${TL("فائدة أو معنى وقفت عنده في هذا الورد، يُحفظ في جهازك", "A lesson or meaning you paused at — saved on your device")}" oninput="saveTadNote(this.value)">${escHtml(note)}</textarea>
+      ${nc ? `<button class="td-link" onclick="openTadBook()">${TL("دفتر التدبّر", "Contemplation notebook")} (${numL(nc)})</button>` : ""}
+    </details>
     <div class="kh-actions">
-      <button class="primary" onclick="tadDone()">✅ تدبّرت هذا الورد</button>
+      <button class="primary" onclick="tadDone()">${TL("تدبّرت هذا الورد ✓", "I've reflected on this ✓")}</button>
     </div>`;
   if (tadSheetOpen()) openTadToday();
 }
@@ -5625,7 +5700,7 @@ function tadNoteWhere(key){
     const sp = surahOfPage(n);
     return { order: n * 10000, label: "صفحة " + toArabicDigits(n) + " · سورة " + sp.n, page: n };
   }
-  if (key[0] === "a" && typeof HZA !== "undefined" && HZA[n]) {
+  if ((key[0] === "a" || key[0] === "v") && typeof HZA !== "undefined" && HZA && HZA[n]) {
     const [s, a] = HZA[n];
     const pg = recite.index ? recite.index[s * 1000 + a] : 0;
     return { order: (pg || 0) * 10000 + n % 10000, label: "سورة " + quranSurahs[s - 1].n + " · الآية " + toArabicDigits(a), s, a, surah: quranSurahs[s - 1].n };
@@ -5650,8 +5725,8 @@ function renderTadBook(){
   const total = items.length;
   if (q) { const nq = norm(q); items = items.filter(x => norm(x.v + " " + x.w.label).includes(nq)); }
   items.sort((a, b) => a.w.order - b.w.order);
-  if (!total) { box.innerHTML = `<p class="tb-empty">لم تكتب شيئًا بعد. اكتب ما تتدبّره في خانة «ما تدبّرته» داخل ورد التدبّر، وسيظهر هنا.</p>`; return; }
-  box.innerHTML = `<p class="tb-count">${q ? toArabicDigits(items.length) + " من " + toArabicDigits(total) : toArabicDigits(total) + (total === 1 ? " ملاحظة" : total === 2 ? " ملاحظتان" : total <= 10 ? " ملاحظات" : " ملاحظة")}</p>`
+  if (!total) { box.innerHTML = `<p class="tb-empty">لم تكتب شيئًا بعد. اكتب ما تدبّرته من نافذة ورد التدبّر، وسيظهر هنا.</p>`; return; }
+  box.innerHTML = `<p class="tb-count">${q ? toArabicDigits(items.length) + " من " + toArabicDigits(total) : (total === 1 ? "تدبّر واحد" : total === 2 ? "تدبّران" : toArabicDigits(total) + (total <= 10 ? " تدبّرات" : " تدبّرًا"))}</p>`
     + (items.length ? items.map(x => `<div class="tb-item">
       <div class="tb-h"><b>${x.w.label}</b>${x.d ? `<small>${toArabicDigits(x.d.split("-").reverse().join("/"))}</small>` : ""}</div>
       <div class="tb-note" dir="auto">${escHtml(x.v).replace(/\n/g, "<br>")}</div>
@@ -5794,14 +5869,20 @@ function updateTadBar(p){
   if (info.today && info.pages.indexOf(p) < 0) return drop();
   if (!bar) {
     bar = document.createElement("div"); bar.id = "tadBar"; bar.className = "tad-bar";
-    bar.innerHTML = '<span class="tb-l"></span><button type="button" class="tb-done"></button>';
+    bar.innerHTML = '<span class="tb-l"></span><button type="button" class="tb-note"></button><button type="button" class="tb-done"></button>';
     const bottom = reader.querySelector(".mr-bottom");
     if (bottom) reader.insertBefore(bar, bottom); else reader.appendChild(bar);
   }
   bar.querySelector(".tb-done").onclick = info.done;
+  const nb = bar.querySelector(".tb-note");
+  if (nb) { nb.hidden = mushafCtx !== "tad"; nb.textContent = "✍️ " + tsbL("اكتب تدبّرك", "Write"); nb.onclick = openWirdTadNote; }
+  if (mushafCtx === "hifz" && info.pages.indexOf(p) >= 0) { try { const h = getHifz(); if (h && !(h.resume && h.resume.pos === h.pos && h.resume.page === p)) { h.resume = { pos: h.pos, page: p }; saveHifz(h); } } catch (e) {} }
+  if (mushafCtx === "tad" && info.pages.indexOf(p) >= 0) { try { const r = tadResume(); if (!r || r.page !== p) tadResumeSet({ page: p }); } catch (e) {} }
   const after = p > info.pages[info.pages.length - 1];
   bar.classList.toggle("after", after);
-  bar.querySelector(".tb-l").textContent = after ? info.end : info.lab + tadWhereShort(info.pages);
+  let prog = "";
+  if (mushafCtx === "tad") { try { const g = tadProgress(getTad()); if (g) prog = " · " + (currentLang() === "en" ? g.done + "/" + g.total : numL(g.done) + "/" + numL(g.total)); } catch (e) {} }
+  bar.querySelector(".tb-l").textContent = after ? info.end : info.lab + tadWhereShort(info.pages) + prog;
   bar.querySelector(".tb-done").textContent = info.btn;
   try { fitMushafPage(); } catch (e) {}
 }
@@ -5828,6 +5909,7 @@ function tadDone(){
   try { if (!tadPageUnit(t.unit)) { buildAyatIndex(); hifzPrep(); } } catch (e) {}
   t.hist = (Array.isArray(t.hist) ? t.hist : []).concat([[t.unit, t.pos]]).slice(-10);   // لزر «الرجوع للورد السابق»
   t.pos += tadStep(t);
+  delete t.resume;
   saveTad(t); renderTadabburCard();
   if (typeof showToast === "function") showToast("تقبّل الله منك");
 }
@@ -5896,12 +5978,19 @@ async function tadFirst(){
 async function tadTafsir(){
   pendingCtx = "tad";
   const t = getTad(); if (!t) return;
-  if (tadPageUnit(t.unit)) { const [, , p] = await tadFirst(); openMushaf(p); setTimeout(openPageTafsir, 700); return; }
-  const [s, a] = await tadFirst(); openTafsir(s, a);
+  try { await loadAyatData(); buildAyatIndex(); hifzPrep(); const g = tadProgress(t);
+    if (g && g.next) { const [ns, na] = g.next; openMushafAtAyah(ns, na); setTimeout(() => openTafsir(ns, na), 700); return; } } catch (e) {}
+  // التفسير آيةً آية (مع خانة التدبّر لكل آية)، والانتقال بزر «التالي»
+  const [s, a, p] = await tadFirst();
+  if (tadPageUnit(t.unit)) { openMushaf(p); setTimeout(() => openTafsir(s, a), 700); return; }
+  openTafsir(s, a);
 }
 async function tadOpenMushaf(){
   pendingCtx = "tad";
   const t = getTad(); if (!t) return;
+  try { await loadAyatData(); buildAyatIndex(); hifzPrep(); const g = tadProgress(t), r = tadResume(t);
+    if (g && g.next) { openMushafAtAyah(g.next[0], g.next[1]); return; }
+    if (r && r.page) { openMushaf(r.page); return; } } catch (e) {}
   const [s, a, p] = await tadFirst();
   if (tadPageUnit(t.unit)) openMushaf(p); else openMushafAtAyah(s, a);
 }
@@ -6182,6 +6271,7 @@ async function renderHifzCard(){
     <div class="kh-bar"><span style="width:${pct}%"></span></div>
     <div class="kh-row"><span>حفظت ${toArabicDigits(memorized)} آية (${pct}٪ من القرآن)</span></div>
     <div class="kh-row kh-range">${doneToday ? "✅ أتممت ورد اليوم · التالي: " : "الحفظ الجديد: "}${hifzRangeLabel(seq, nw[0], nw[1])}${rec || far ? " · مع المراجعة" : ""}</div>
+    ${!doneToday && hifzResumeText(h, seq, nw) ? `<div class="kh-row td-resume">${hifzResumeText(h, seq, nw)}</div>` : ""}
     <div class="kh-actions">
       <button class="primary" onclick="openHifzToday()">📗 افتح ورد الحفظ</button>
       <button onclick="openHifzEdit()">تعديل</button>
@@ -6193,6 +6283,7 @@ async function renderHifzCard(){
     <div class="kh-row kh-range">حفظت ${toArabicDigits(memorized)} آية (${pct}٪ من القرآن)</div>
     ${doneToday ? `<div class="td-done">✅ أتممت ورد اليوم، بارك الله فيك. هذا ورد الغد إن أحببت أن تتقدّم:</div>` : ""}
     <div class="hz-h">الحفظ الجديد · ${hifzRangeLabel(seq, nw[0], nw[1])}</div>
+    ${hifzResumeText(h, seq, nw) ? `<div class="td-resume">${hifzResumeText(h, seq, nw)}</div>` : ""}
     <div class="hz-new">${ayat}</div>
     <div class="td-tools">
       <button onclick="hifzListen('new')">🎧 استمع وكرّر</button>
@@ -6266,6 +6357,7 @@ function hifzDone(){
   }
   h.hist = (h.hist || []).concat([nw]).slice(-30);
   h.pos = nw[1];
+  delete h.resume;
   if (far) h.far = far[1];
   saveHifz(h); renderHifzCard(); updateQuranTiles();
   if (typeof showToast === "function") showToast("بارك الله في حفظك");
@@ -6279,7 +6371,20 @@ function hifzRangeOf(kind){
   const [s2, a2] = HZA[seq[r[1] - 1]];
   return { s, a, s2, a2 };
 }
-function hifzOpen(kind){ const r = hifzRangeOf(kind); if (r) { pendingCtx = "hifz"; openMushafAtAyah(r.s, r.a); } }
+function hifzOpen(kind){
+  const h = getHifz();
+  if (kind === "new" && h && h.resume && h.resume.pos === h.pos && h.resume.page) { pendingCtx = "hifz"; openMushaf(h.resume.page); return; }
+  const r = hifzRangeOf(kind); if (r) { pendingCtx = "hifz"; openMushafAtAyah(r.s, r.a); }
+}
+/* «تابع من صفحة …» إذا كان ورد الحفظ أكثر من صفحة وتوقفت في منتصفه */
+function hifzResumeText(h, seq, nw){
+  try {
+    if (!h.resume || h.resume.pos !== h.pos) return "";
+    const first = hifzPageOf(seq, nw[0]);
+    if (!first || h.resume.page <= first) return "";
+    return currentLang() === "en" ? "Continue from page " + h.resume.page : "تابع من صفحة " + numL(h.resume.page);
+  } catch (e) { return ""; }
+}
 function hifzTafsir(){ const r = hifzRangeOf("new"); if (r) openTafsir(r.s, r.a); }
 async function hifzListen(kind){
   pendingCtx = "hifz";
