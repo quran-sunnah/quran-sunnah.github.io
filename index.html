@@ -197,8 +197,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <span id="mushafContinueInfo" hidden></span>
 
     <div class="q-panel" id="qpKhatma" hidden><div class="khatma-card" id="khatmaCard"></div></div>
-    <div class="q-panel" id="qpTad" hidden><div class="khatma-card tadabbur-card" id="tadabburCard"></div><button type="button" class="ctx-marks" onclick="openTadBook()">📓 دفتر التدبّر <span id="ctxBookTad"></span></button></div>
-    <div class="q-panel" id="qpHifz" hidden><div class="khatma-card hifz-card" id="hifzCard"></div><button type="button" class="ctx-marks" onclick="openMarksSheet('hifz')">🔖 علامات الحفظ <span id="ctxMarksHifz"></span></button><button type="button" class="ctx-marks" onclick="openRecList()">🎙 تسجيلاتي <span id="recCount"></span></button></div>
+    <div class="q-panel" id="qpTad" hidden><div class="khatma-card tadabbur-card" id="tadabburCard"></div></div>
+    <div class="q-panel" id="qpHifz" hidden><div class="khatma-card hifz-card" id="hifzCard"></div><div class="ctx-row"><button type="button" class="ctx-marks" onclick="openMarksSheet('hifz')">🔖 علامات الحفظ <span id="ctxMarksHifz"></span></button><button type="button" class="ctx-marks" onclick="openRecList()">🎙 تسجيلاتي <span id="recCount"></span></button></div></div>
 
     <form class="mushaf-go" onsubmit="event.preventDefault(); goMushafPageInput();">
       <input type="number" id="mushafGoPage" min="1" max="604" inputmode="numeric" placeholder="انتقال إلى صفحة رقم…" aria-label="رقم الصفحة">
@@ -966,7 +966,7 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
     <button id="mrPlayBtn" onclick="toggleRecite()" aria-label="الاستماع بصوت الشيخ الحصري">🎧<small class="mr-lbl">استماع</small></button>
     <button id="mrTafsirBtn" onclick="openPageTafsir()" aria-label="تفسير السعدي">📘<small class="mr-lbl">تفسير</small></button>
     <button id="mrMarkBtn" onclick="toggleMushafBookmark()" aria-label="وضع علامة">🔖<small class="mr-lbl">علامة</small></button>
-    <button id="mrZoomBtn" onclick="toggleMushafZoom()" aria-label="تكبير">🔍<small class="mr-lbl">تكبير</small></button>
+    <button id="mrZoomBtn" onclick="toggleMushafZoom()" aria-label="تكبير"><span data-ic="text-bigger"></span><small class="mr-lbl">تكبير</small></button>
   </div>
   <div class="mr-stage" id="mrStage">
     <div class="mr-page" id="mrPage">
@@ -995,8 +995,8 @@ if (window.top !== window.self) { try { window.top.location.replace(window.locat
       <input type="range" id="mrRange" min="1" max="604" value="1" aria-label="الصفحة" oninput="mushafRangePreview(this.value)" onchange="showMushafPage(+this.value)">
       <small id="mrPageNo"></small>
     </div>
-    <button id="mrHifzBtn" class="mr-bg-btn" onclick="toggleHifz()" aria-label="وضع الحفظ"><span data-ic="eye-off"></span></button>
-    <button id="mrBgBtn" class="mr-bg-btn" onclick="cycleMushafBg()" aria-label="خلفية الصفحة"><span data-ic="contrast"></span></button>
+    <button id="mrHifzBtn" class="mr-bg-btn" onclick="toggleHifz()" aria-label="إخفاء الآيات للاختبار"><span data-ic="eye-off"></span><small class="mr-lbl">إخفاء</small></button>
+    <button id="mrBgBtn" class="mr-bg-btn" onclick="cycleMushafBg()" aria-label="مظهر الصفحة"><span data-ic="contrast"></span><small class="mr-lbl">المظهر</small></button>
     <button onclick="mushafStep(1)" aria-label="الصفحة التالية"><span class="mb-t">التالية</span> ◀</button>
   </div>
 </div>

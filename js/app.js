@@ -58,6 +58,16 @@ const isArr = Array.isArray;
 /* ✅ نص العداد في الأذكار: «3 من 33» */
 /* أرقام العدّادات: هندية في العربي، وإنجليزية في الإنجليزي */
 function numL(n){ const en = typeof currentLang === "function" && currentLang() === "en"; return en ? String(n) : String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
+/* العدد مع المعدود بقواعد العربية: ١ صفحة، ٢ صفحتان، ٣–١٠ صفحات، ١١+ صفحة */
+function arCount(n, one, two, few, many){
+  n = Math.round(+n) || 0;
+  if (n === 1) return one;
+  if (n === 2) return two;
+  const r = n % 100;
+  return numL(n) + " " + (r >= 3 && r <= 10 ? few : many);
+}
+const arPages = (n, two) => arCount(n, "صفحة واحدة", two || "صفحتان", "صفحات", "صفحة");
+const arDays = (n, two) => arCount(n, "يوم واحد", two || "يومان", "أيام", "يومًا");
 function cntTxt(c, r){ return (typeof currentLang === "function" && currentLang() === "en") ? `${c} of ${r}` : `${numL(c)} من ${numL(r)}`; }
 // ✅ تسجيل الراوتر مبكرًا: لو تعطل جزء لاحق تبقى أزرار الأقسام تعمل
 window.addEventListener("hashchange", () => handleRoute());
@@ -3245,12 +3255,12 @@ function renderMushafHome(){
   const t = document.getElementById("mushafContinueTitle");
   const i = document.getElementById("mushafContinueInfo");
   if (t && i) {
-    if (last) { t.textContent = "متابعة"; i.textContent = mushafPageLabel(getMushafLast()); }
-    else { t.textContent = "القراءة"; i.textContent = "من سورة الفاتحة"; }
+    t.textContent = "القراءة";
+    i.textContent = last ? mushafPageLabel(getMushafLast()) : "من سورة الفاتحة";
   }
   const ri = document.getElementById("qtReadInfo");
   const EN = currentLang() === "en";
-  if (ri) ri.textContent = last ? (EN ? "Page " + getMushafLast() : "صفحة " + toArabicDigits(getMushafLast())) : (EN ? "Al-Fatiha" : "الفاتحة");
+  if (ri) ri.textContent = last ? (EN ? "Continue · p. " + getMushafLast() : "تابع: صفحة " + toArabicDigits(getMushafLast())) : (EN ? "Al-Fatiha" : "الفاتحة");
   const mk = getMushafMark();
   const mi = document.getElementById("mushafMarkInfo");
   const mkN = marksOf("read").length;
@@ -3283,7 +3293,7 @@ function updateQuranTiles(){
   recPages().then(l => set("recCount", l.length ? "(" + toArabicDigits(l.length) + ")" : ""));
   const k = getKhatma();
   if (!k) set("qtKhatmaInfo", "ابدأ");
-  else { const st = khatmaStatus(k); set("qtKhatmaInfo", st.done ? "تمّت ✓" : toArabicDigits(Math.round(+st.pct)) + "٪"); }
+  else { const st = khatmaStatus(k); set("qtKhatmaInfo", st.done ? "تمّت ✓" : numL(Math.round(+st.pct)) + (currentLang() === "en" ? "%" : "٪")); }
   // التدبّر والحفظ: حالة اليوم أولًا (أُنجز / ينتظر)، ثم التقدّم
   const t = getTad();
   if (!t) set("qtTadInfo", "ابدأ");
@@ -3344,9 +3354,9 @@ function renderMushafList(){
     const nextP = mushafTab === "juz" ? (quranJuz[x.no] ? quranJuz[x.no].p : MUSHAF_PAGES + 1) : null;
     if (cur && mushafTab === "juz" && cur >= x.p && cur < nextP) b.classList.add("current");
     b.innerHTML = '<span class="mi-no"></span><span class="mi-name"></span><span class="mi-page"></span>';
-    b.querySelector(".mi-no").textContent = x.no;
+    b.querySelector(".mi-no").textContent = numL(x.no);
     b.querySelector(".mi-name").textContent = x.name;
-    b.querySelector(".mi-page").textContent = "ص " + x.p;
+    b.querySelector(".mi-page").textContent = "ص " + numL(x.p);
     b.onclick = () => openMushaf(x.p);
     frag.appendChild(b);
   });
@@ -3366,9 +3376,9 @@ function renderHizbList(box, cur){
     const b = document.createElement("button"); b.className = "mushaf-item";
     if (cur && cur >= q[0][2] && cur < nextP) b.classList.add("current");
     b.innerHTML = '<span class="mi-no"></span><span class="mi-name"></span><span class="mi-page"></span>';
-    b.querySelector(".mi-no").textContent = h + 1;
+    b.querySelector(".mi-no").textContent = numL(h + 1);
     b.querySelector(".mi-name").textContent = "الحزب " + toArabicDigits(h + 1) + " · " + quranSurahs[q[0][0] - 1].n + " " + toArabicDigits(q[0][1]);
-    b.querySelector(".mi-page").textContent = "ص " + q[0][2];
+    b.querySelector(".mi-page").textContent = "ص " + numL(q[0][2]);
     b.onclick = () => go(q[0][0], q[0][1], q[0][2]);
     wrap.appendChild(b);
     const chips = document.createElement("div"); chips.className = "hizb-q";
@@ -3578,7 +3588,7 @@ function showMushafPage(p, fromRecite){
   const range = document.getElementById("mrRange");
   if (range) range.value = p;
   const no = document.getElementById("mrPageNo");
-  if (no) no.textContent = "صفحة " + p + " من " + MUSHAF_PAGES;
+  if (no) no.textContent = "صفحة " + numL(p) + " من " + numL(MUSHAF_PAGES);
   document.getElementById("mrMarkBtn")?.classList.toggle("on", isMushafMarked(p));
 
   // تحديث الرابط بدون إضافة خطوة جديدة في سجل الرجوع
@@ -4135,7 +4145,7 @@ const MUSHAF_BG_NAMES = { auto: "تلقائي (حسب المظهر)", white: "أ
 function cycleMushafBg(){
   const cur = mushafBg(), nx = MUSHAF_BGS[(MUSHAF_BGS.indexOf(cur) + 1) % MUSHAF_BGS.length];
   setMushafBg(nx);
-  showToast(tr("الخلفية") + ": " + tr(MUSHAF_BG_NAMES[nx]));
+  showToast(tr("المظهر") + ": " + tr(MUSHAF_BG_NAMES[nx]));
 }
 function setMushafBg(v){
   try { localStorage.setItem("mushafBg", v); } catch (e) {}
@@ -5265,20 +5275,24 @@ function renderKhatmaCard(){
     return;
   }
   const remainToday = Math.max(0, st.targetEnd - k.reached);
-  const ahead = k.reached - st.targetEnd;
+  const ahead = k.reached - st.targetEnd, EN = currentLang() === "en";
+  // الإنجليزية: نص الترجمة كما هو (قواعدها بالأرقام الغربية)؛ العربية: أرقام عربية وتمييز صحيح
   const state = remainToday === 0
-    ? (ahead > 0 ? `✅ أنهيت ورد اليوم، وأنت متقدّم ${ahead} صفحة` : "✅ أنهيت ورد اليوم")
-    : (k.reached < st.prevEnd ? `⚠️ عليك ${st.prevEnd - k.reached} صفحة من الأيام السابقة` : `ورد اليوم: ${remainToday} صفحة`);
+    ? (ahead > 0 ? (EN ? `✅ أنهيت ورد اليوم، وأنت متقدّم ${ahead} صفحة` : `✅ أنهيت ورد اليوم، وأنت متقدّم ${arPages(ahead, "صفحتين")}`) : "✅ أنهيت ورد اليوم")
+    : (k.reached < st.prevEnd ? (EN ? `⚠️ عليك ${st.prevEnd - k.reached} صفحة من الأيام السابقة` : `⚠️ عليك ${arPages(st.prevEnd - k.reached)} من الأيام السابقة`)
+      : (EN ? `ورد اليوم: ${remainToday} صفحة` : `ورد اليوم: ${arPages(remainToday)}`));
   const behind = k.reached < st.prevEnd && st.daysLeft > 0;
-  const endTxt = st.end.toLocaleDateString(currentLang() === "en" ? "en-GB" : "ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+  const endTxt = st.end.toLocaleDateString(EN ? "en-GB" : "ar-SA-u-ca-gregory", { weekday: "long", day: "numeric", month: "long" });
+  const rp = khatmaResumePage(k), re = Math.max(st.targetEnd, rp);
   box.innerHTML = `
-    <div class="kh-top"><b>📅 ختمة في ${k.days} يومًا</b><small>اليوم ${st.day} من ${k.days}</small></div>
+    <div class="kh-top"><b>${EN ? `📅 ختمة في ${k.days} يومًا` : `📅 ختمة في ${arDays(k.days, "يومين")}`}</b><small>${EN ? `اليوم ${st.day} من ${k.days}` : `اليوم ${numL(st.day)} من ${numL(k.days)}`}</small></div>
     <div class="kh-bar"><span style="width:${st.pct}%"></span></div>
-    <div class="kh-row"><span>قرأت حتى صفحة ${k.reached} من ${MUSHAF_PAGES} (${st.pct}٪)</span></div>
+    <div class="kh-row"><span>${EN ? `قرأت حتى صفحة ${k.reached} من ${MUSHAF_PAGES} (${st.pct}٪)` : `قرأت حتى صفحة ${numL(k.reached)} من ${numL(MUSHAF_PAGES)} (${numL(st.pct)}٪)`}</span></div>
     <div class="kh-row"><span>${state}</span></div>
     ${behind ? `<div class="kh-row"><button type="button" class="kh-replan" onclick="khatmaReplan()">وزّع الباقي على الأيام الباقية</button></div>` : ""}
-    <div class="kh-row kh-end">تختم بإذن الله: ${endTxt}${st.daysLeft ? ` · بقي ${st.daysLeft} يومًا` : " · اليوم آخر يوم"}</div>
-    <div class="kh-row kh-range">ورد اليوم: من صفحة ${khatmaResumePage(k)} إلى صفحة ${Math.max(st.targetEnd, khatmaResumePage(k))}</div>
+    <div class="kh-row kh-end">${EN ? `تختم بإذن الله: ${endTxt}${st.daysLeft ? ` · بقي ${st.daysLeft} يومًا` : " · اليوم آخر يوم"}`
+      : `تختم بإذن الله: ${endTxt}${st.daysLeft ? ` · ${st.daysLeft === 1 ? "بقي يوم واحد" : st.daysLeft === 2 ? "بقي يومان" : "بقي " + arDays(st.daysLeft)}` : " · اليوم آخر يوم"}`}</div>
+    <div class="kh-row kh-range">${EN ? `ورد اليوم: من صفحة ${rp} إلى صفحة ${re}` : `ورد اليوم: من صفحة ${numL(rp)} إلى صفحة ${numL(re)}`}</div>
     <div class="kh-actions">
       <button class="primary" onclick="openMushaf(${khatmaResumePage(k)})">📖 اقرأ وردك</button>
       <button onclick="openKhatmaEdit()">تعديل</button>
@@ -5287,18 +5301,21 @@ function renderKhatmaCard(){
 }
 
 function openKhatmaSetup(){
-  const opt = d => `<button class="opt" onclick="startKhatma(${d})">${d === 30 ? "شهر (30 يومًا)" : d === 60 ? "شهران (60 يومًا)" : d + " أيام"}<small data-khd="${d}">${Math.ceil(MUSHAF_PAGES / d)} صفحة يوميًا تقريبًا</small></button>`;
+  const EN = currentLang() === "en";
+  const perDay = n => EN ? n + " صفحة يوميًا تقريبًا" : (n === 1 ? "صفحة واحدة" : n === 2 ? "صفحتان" : arPages(n)) + " يوميًا تقريبًا";
+  const dayLbl = d => d === 30 ? (EN ? "شهر (30 يومًا)" : "شهر (٣٠ يومًا)") : d === 60 ? (EN ? "شهران (60 يومًا)" : "شهران (٦٠ يومًا)") : EN ? d + " أيام" : arDays(d);
+  const opt = d => `<button class="opt" onclick="startKhatma(${d})">${dayLbl(d)}<small data-khd="${d}">${perDay(Math.ceil(MUSHAF_PAGES / d))}</small></button>`;
   openSheet("📅 ابدأ ختمة جديدة", `
     <p class="tf-range">اختر صفحة البداية ثم مدة الختمة. يتقدّم الحساب كلما قرأت الصفحات بالترتيب.</p>
     <div class="rp-grid"><label>البدء من صفحة <input type="number" id="khFrom" min="1" max="604" value="1" inputmode="numeric"></label></div>
-    ${localStorage.getItem("mushafLastPage") && getMushafLast() > 1 ? `<button type="button" class="kh-from-last" onclick="document.getElementById('khFrom').value=${getMushafLast()}">من حيث وقفت: صفحة ${getMushafLast()}</button>` : ""}
+    ${localStorage.getItem("mushafLastPage") && getMushafLast() > 1 ? `<button type="button" class="kh-from-last" onclick="document.getElementById('khFrom').value=${getMushafLast()}">من حيث وقفت: صفحة ${numL(getMushafLast())}</button>` : ""}
     <div class="opt-grid">${[3, 7, 10, 15, 20, 30, 60].map(opt).join("")}</div>
-    <div class="rp-grid"><label>مدة أخرى بالأيام <input type="number" id="khDays" min="1" max="365" inputmode="numeric" placeholder="مثل 40"></label></div>
+    <div class="rp-grid"><label>مدة أخرى بالأيام <input type="number" id="khDays" min="1" max="365" inputmode="numeric" placeholder="${EN ? "مثل 40" : "مثل ٤٠"}"></label></div>
     <div class="sheet-actions"><button class="primary" onclick="startKhatma(+document.getElementById('khDays').value)">ابدأ</button></div>`);
   // عدد الصفحات اليومية يتغيّر حسب صفحة البداية
   const fromEl = document.getElementById("khFrom");
   const upd = () => { const f = Math.max(1, Math.min(MUSHAF_PAGES, parseInt(fromEl.value, 10) || 1)), left = MUSHAF_PAGES - f + 1;
-    document.querySelectorAll("[data-khd]").forEach(x => { x.textContent = tr(Math.ceil(left / +x.dataset.khd) + " صفحة يوميًا تقريبًا"); }); };
+    document.querySelectorAll("[data-khd]").forEach(x => { x.textContent = tr(perDay(Math.ceil(left / +x.dataset.khd))); }); };
   if (fromEl) { fromEl.addEventListener("input", upd); document.querySelector(".kh-from-last")?.addEventListener("click", () => setTimeout(upd, 0)); }
 }
 function startKhatma(days){
@@ -5307,7 +5324,7 @@ function startKhatma(days){
   const from = Math.max(1, Math.min(MUSHAF_PAGES, parseInt(document.getElementById("khFrom")?.value, 10) || 1));
   saveKhatma({ days, start: todayKey(), reached: from - 1, from });
   closeSheet(); renderKhatmaCard();
-  if (typeof showToast === "function") showToast("بدأت ختمة في " + days + " يومًا، وفقك الله");
+  if (typeof showToast === "function") showToast(currentLang() === "en" ? "بدأت ختمة في " + days + " يومًا، وفقك الله" : "بدأت ختمة في " + arDays(days, "يومين") + "، وفقك الله");
 }
 function openKhatmaEdit(){
   const k = getKhatma(); if (!k) return;
@@ -5647,14 +5664,14 @@ async function renderTadabburCard(){
   const t = getTad();
   if (!t) {
     box.innerHTML = `<div class="kh-empty"><b>🌱 ختمة التدبّر</b><span>وِرد صغير كل يوم تقرؤه بتمهّل، مع تفسيره، وتكتب ما تدبّرته.</span>
-      <button onclick="openTadSetup()">ابدأ ختمة تدبّر</button></div>`;
+      <button onclick="openTadSetup()">ابدأ ختمة تدبّر</button>${tadNoteCount() ? `<button class="kh-sub" onclick="openTadBook()">📓 دفتر التدبّر (${numL(tadNoteCount())})</button>` : ""}</div>`;
     return;
   }
   const finished = tadPageUnit(t.unit) ? t.pos > MUSHAF_PAGES : t.pos >= TOTAL_AYAT;
   if (finished) {
     box.innerHTML = `<div class="kh-done"><b>🎉 أتممت ختمة التدبّر، تقبّل الله منك</b>
       <span>«كتابٌ أنزلناه إليك مباركٌ ليدّبّروا آياته وليتذكّر أولو الألباب»</span>
-      <button onclick="openTadSetup()">ابدأ ختمة تدبّر جديدة</button></div>`;
+      <button onclick="openTadSetup()">ابدأ ختمة تدبّر جديدة</button>${tadNoteCount() ? `<button class="kh-sub" onclick="openTadBook()">📓 دفتر التدبّر (${numL(tadNoteCount())})</button>` : ""}</div>`;
     return;
   }
   const doneToday = t.last === todayKey();
@@ -5682,15 +5699,16 @@ async function renderTadabburCard(){
         return f[0] === l[0] ? "سورة " + quranSurahs[f[0] - 1].n + " " + toArabicDigits(f[1]) + (l[1] !== f[1] ? "–" + toArabicDigits(l[1]) : "")
           : "سورة " + quranSurahs[f[0] - 1].n + " " + toArabicDigits(f[1]) + " وسورة " + quranSurahs[l[0] - 1].n + " " + toArabicDigits(l[1]); })();
   box.innerHTML = `
-    <div class="kh-top"><b>🌱 ختمة التدبّر · ${tadUnitLabel(t.unit, t)}</b><small>${t.days ? toArabicDigits(t.days) + " يوم" + (t.streak > 1 ? " · 📆 " + toArabicDigits(t.streak) + " متتالية" : "") : ""}</small></div>
+    <div class="kh-top"><b>🌱 ختمة التدبّر · ${tadUnitLabel(t.unit, t)}</b><small>${t.days ? (currentLang() === "en" ? t.days + " يوم" : arDays(t.days, "يومان")) + (t.streak > 1 ? " · 📆 " + numL(t.streak) + " متتالية" : "") : ""}</small></div>
     <div class="kh-bar"><span style="width:${pct}%"></span></div>
-    <div class="kh-row"><span>أنجزت ${pct}٪ من القرآن</span></div>
+    <div class="kh-row"><span>أنجزت ${numL(pct)}٪ من القرآن</span></div>
     <div class="kh-row kh-range">${doneToday ? "✅ تدبّرت ورد اليوم · التالي: " : "ورد اليوم: "}${where}</div>
     ${!doneToday && tadProgressText(t) ? `<div class="kh-row td-resume">${tadProgressText(t)}</div>` : ""}
-    <div class="kh-actions">
+    <div class="kh-actions tad-acts">
       <button class="primary" onclick="openTadToday()">🌱 ${!doneToday && tadContinueLabel(t) ? tadContinueLabel(t) : "افتح ورد التدبّر"}</button>
-      <button onclick="openTadEdit()">تعديل</button>
+      <button onclick="openTadBook()">📓 الدفتر${tadNoteCount() ? " (" + numL(tadNoteCount()) + ")" : ""}</button>
       <button onclick="openPlanCal('tad')">📆 السجل</button>
+      <button onclick="openTadEdit()">تعديل</button>
     </div>
 `;
   /* نافذة الورد مبسّطة: أين الورد، ثم زر واحد واضح للقراءة، ثم أدوات مساعدة، ثم «تدبّرت» */
@@ -8201,9 +8219,10 @@ function hifzSurahsStats(){
 function hifzSurahsBlockHTML(){
   const st = hifzSurahsStats();
   return `<div class="hz-surahs">
-    <div class="hz-s-top"><b>السور المحفوظة</b><small>${st.n ? toArabicDigits(st.n) + " سورة · " + toArabicDigits(st.ayat) + " آية · " + st.pct + "٪ من القرآن" : "لم تحدّد بعد"}</small></div>
+    <div class="hz-s-top"><b>السور المحفوظة</b><small>${st.n ? (currentLang() === "en" ? st.n + (st.n === 1 ? " surah · " : " surahs · ") + st.ayat + (st.ayat === 1 ? " verse · " : " verses · ") + st.pct + "% of the Quran"
+      : arCount(st.n, "سورة واحدة", "سورتان", "سور", "سورة") + " · " + arCount(st.ayat, "آية واحدة", "آيتان", "آيات", "آية") + " · " + numL(st.pct) + "٪ من القرآن") : "لم تحدّد بعد"}</small></div>
     <div class="kh-bar"><span style="width:${st.pct}%"></span></div>
-    <button onclick="openHifzSurahs()">${st.n ? "تعديل السور المحفوظة" : "حدّد السور التي تحفظها"}</button>
+    <button class="hz-s-btn" onclick="openHifzSurahs()">${st.n ? "تعديل السور المحفوظة" : "حدّد السور التي تحفظها"}</button>
   </div>`;
 }
 function openHifzSurahs(){
