@@ -2868,3 +2868,12 @@ body.night .tf-tad{ border-color:rgba(255,255,255,.12); }
 .tf-tad .td-note{ width:100%; box-sizing:border-box; margin:0 0 10px; }
 .td-resume{ font-size:14px; font-weight:600; color:var(--primary); margin:4px 0; }
 body.night .td-resume{ color:#5eead4; }
+/* شريط ورد التدبّر بسطرين: الموضع، ثم الأدوات */
+.tad-bar.two{ flex-direction:column; align-items:stretch; gap:6px; }
+.tad-bar .tb-btns{ display:flex; gap:6px; }
+.tad-bar:not(.two) .tb-btns{ flex:0 0 auto; }
+.tad-bar.two .tb-btns > button{ flex:1 1 0; min-width:0; }
+.tad-bar .tb-listen, .tad-bar .tb-tafsir{ margin:0; padding:8px 6px; min-height:40px; border-radius:12px; border:1px solid var(--primary); background:transparent; color:var(--primary); font:700 13px 'IBM Plex Arabic',sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tad-bar .tb-listen[hidden], .tad-bar .tb-tafsir[hidden], .tad-bar .tb-done[hidden]{ display:none; }
+body.night .tad-bar .tb-listen, body.night .tad-bar .tb-tafsir{ color:#5eead4; border-color:#5eead4; }
+.tad-bar.two .tb-l{ text-align:center; }

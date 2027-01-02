@@ -3937,6 +3937,8 @@ async function onAyahTap(x, y){
   }
   if (recite.active) return false;
   highlightAyah(s, a);
+  // في ورد التدبّر: الضغط على الآية يفتح تفسيرها مباشرة
+  try { const t = mushafCtx === "tad" ? tadActive() : null; if (t && tadWirdAyat(t).indexOf(ayahGI(s, a)) >= 0) { openTafsir(s, a); return true; } } catch (e) {}
   openAyahMenu(s, a);
   return true;
 }
@@ -4784,7 +4786,7 @@ function onAyahEnded(){
     playAyah(rn[0], rn[1], rn[1] !== recite.a + 1); updateReciteUI(); return;
   }
   const nx = nextAyahOf(recite.s, recite.a);
-  if (timerStopsAfter(recite.s, recite.a, nx)) { stopRecite(); if (typeof showToast === "function") showToast("⏲ توقفت التلاوة حسب المؤقت"); return; }
+  if (timerStopsAfter(recite.s, recite.a, nx)) { const m = reciteTimer.mode, msg = reciteTimer.msg; stopRecite(); if (m === "upto") clearReciteTimer(); if (typeof showToast === "function") showToast(m === "upto" ? (msg || "صدق الله العظيم") : "⏲ توقفت التلاوة حسب المؤقت"); return; }
   if (!nx) { stopRecite(); if (typeof showToast === "function") showToast("صدق الله العظيم"); return; }
   playAyah(nx[0], nx[1], true);
 }
@@ -4987,18 +4989,25 @@ async function openTafsir(s, a){
     let tadCtxOn = false;
     try {
       const tt = (mushafCtx === "tad" || pendingCtx === "tad") ? tadActive() : null;
-      if (tt) { const gi = ayahGI(s, last), list = tadWirdAyat(tt); if (list.indexOf(gi) >= 0) { tadCtxOn = true; const r = tadResume(tt); if (!r || r.gi === undefined || list.indexOf(r.gi) < list.indexOf(gi)) tadResumeSet({ gi }); } }
+      if (tt) {
+        // التفسير قد يشمل عدة آيات معًا: يكفي أن تكون إحداها من الورد
+        const list = tadWirdAyat(tt), g0 = ayahGI(s, first), g1 = ayahGI(s, last);
+        const inW = list.filter(g => g >= g0 && g <= g1);
+        if (inW.length) { tadCtxOn = true; const gi = inW[inW.length - 1]; const r = tadResume(tt); if (!r || r.gi === undefined || list.indexOf(r.gi) < list.indexOf(gi)) tadResumeSet({ gi }); }
+      }
     } catch (e) {}
+    let atFirst = s === 1 && first === 1, atLast = false;
+    if (tadCtxOn) { try { const lst = tadWirdAyat(tadActive()), g0 = ayahGI(s, first), g1 = ayahGI(s, last); atFirst = lst[0] >= g0 && lst[0] <= g1; atLast = lst[lst.length - 1] >= g0 && lst[lst.length - 1] <= g1; } catch (e) {} }
     body.innerHTML = enV + range + intro + `<div class="tf-text">${formatTafsir(P.text)}</div>
       <div class="sheet-actions">
-        <button onclick="tafsirStep(-1)" ${ (s === 1 && first === 1) ? "disabled" : "" }>▶ السابق</button>
+        <button onclick="tafsirStep(-1)" ${ atFirst ? "disabled" : "" }>▶ السابق</button>
         <button onclick="playFromTafsir()">🎧 استمع للآية</button>
         <button onclick="shareTafsir()">📋 نسخ / مشاركة</button>
-        <button onclick="tafsirStep(1)" ${ (s === 114 && last === cnt) ? "disabled" : "" }>التالي ◀</button>
+        ${atLast ? "" : `<button onclick="tafsirStep(1)" ${ (s === 114 && last === cnt) ? "disabled" : "" }>التالي ◀</button>`}
       </div>
-      ${(() => { const v = ayahTadGet(s, first); return `<details class="tf-tad"${v ? " open" : ""}><summary>✍️ ${tsbL("تدبّرك في هذه الآية", "Your reflection on this verse")} <small>${tsbL("(اختياري)", "(optional)")}</small></summary>
+      ${(() => { const v = ayahTadGet(s, first); return `<details class="tf-tad"${v ? " open" : ""}><summary>✍️ ${tsbL("تدبّر هذه الآية", "Reflect on this verse")} <small>${tsbL("(اختياري)", "(optional)")}</small></summary>
         <textarea class="td-note" rows="3" placeholder="${tsbL("يُحفظ في جهازك، ويظهر في دفتر التدبّر", "Saved on your device and shown in the notebook")}" oninput="saveAyahTad(${s},${first},this.value)">${escHtml(v)}</textarea></details>`; })()}
-      ${tadCtxOn ? `<div class="sheet-actions"><button class="primary" onclick="closeSheet(); tadDoneFromReader()">${tsbL("تدبّرت هذا الورد ✓", "I reflected on this portion ✓")}</button></div>` : ""}
+      ${tadCtxOn && atLast ? `<div class="sheet-actions"><button class="primary" onclick="closeSheet(); tadDoneFromReader()">${tsbL("تدبّرت هذا الورد ✓", "I reflected on this portion ✓")}</button></div>` : ""}
       <p class="tf-src">المصدر: تيسير الكريم الرحمن في تفسير كلام المنان، للشيخ عبد الرحمن بن ناصر السعدي.</p>`;
     body.dataset.first = first; body.dataset.last = last;
   } catch (e) {
@@ -5047,12 +5056,16 @@ async function tafsirStep(dir){
 async function playFromTafsir(){
   unlockReciteAudio();
   const { s, a } = tafsirState;
+  const body = document.getElementById("sheetBody");
+  const first = +(body && body.dataset.first) || a, last = +(body && body.dataset.last) || a;
   closeSheet();
   if (!recite.active) {
     try { await loadAyatData(); } catch (e) { return; }
     buildAyatIndex(); recite.active = true;
   }
-  playAyah(s, a, true);
+  // «استمع للآية»: تُقرأ الآية التي تقرأ تفسيرها فقط ثم تتوقف
+  reciteTimer.mode = "upto"; reciteTimer.stopKey = s * 1000 + last; reciteTimer.msg = "";
+  playAyah(s, first, true);
 }
 
 /* ضغطة مطوّلة على آية = تفسيرها */
@@ -5116,6 +5129,7 @@ function timerStopsAfter(s, a, nx){
   if (reciteTimer.mode === "time") return !!reciteTimer.expired;
   if (reciteTimer.mode === "surah") return !nx || nx[0] !== s;
   if (reciteTimer.mode === "page") return !nx || recite.index[nx[0] * 1000 + nx[1]] !== recite.index[s * 1000 + a];
+  if (reciteTimer.mode === "upto") return s * 1000 + a === reciteTimer.stopKey || !nx;
   return false;
 }
 function clearReciteTimer(){
@@ -5679,8 +5693,8 @@ async function renderTadabburCard(){
 var tadFullHtml = "";
 function tadSheetOpen(){ const sh = document.getElementById("sheet"); return sh && !sh.classList.contains("hidden") && document.getElementById("sheetBody")?.querySelector(".tad-full"); }
 function openTadToday(){
-  if (!tadFullHtml) return;
-  openSheet("🌱 ختمة التدبّر", `<div class="tad-full">${tadFullHtml}</div>`);
+  // يفتح صفحة الورد في المصحف مباشرة (أو موضعك إن توقفت)، وأدوات الورد في الشريط أسفل المصحف
+  tadOpenMushaf();
 }
 function saveTadNote(v){
   const t = getTad(); if (!t) return;
@@ -5869,13 +5883,18 @@ function updateTadBar(p){
   if (info.today && info.pages.indexOf(p) < 0) return drop();
   if (!bar) {
     bar = document.createElement("div"); bar.id = "tadBar"; bar.className = "tad-bar";
-    bar.innerHTML = '<span class="tb-l"></span><button type="button" class="tb-note"></button><button type="button" class="tb-done"></button>';
+    bar.innerHTML = '<span class="tb-l"></span><div class="tb-btns"><button type="button" class="tb-listen"></button><button type="button" class="tb-tafsir"></button><button type="button" class="tb-done"></button></div>';
     const bottom = reader.querySelector(".mr-bottom");
     if (bottom) reader.insertBefore(bar, bottom); else reader.appendChild(bar);
   }
   bar.querySelector(".tb-done").onclick = info.done;
-  const nb = bar.querySelector(".tb-note");
-  if (nb) { nb.hidden = mushafCtx !== "tad"; nb.textContent = "✍️ " + tsbL("اكتب تدبّرك", "Write"); nb.onclick = openWirdTadNote; }
+  const isTad = mushafCtx === "tad";
+  bar.classList.toggle("two", isTad);
+  const lb = bar.querySelector(".tb-listen"), tb = bar.querySelector(".tb-tafsir"), db = bar.querySelector(".tb-done");
+  if (lb) { lb.hidden = !isTad; lb.textContent = "🎧 " + tsbL("استمع للورد", "Listen"); lb.onclick = tadListen; }
+  if (tb) { tb.hidden = !isTad; tb.textContent = "📘 " + tsbL("التفسير", "Tafsir"); tb.onclick = tadTafsir; }
+  // «تدبّرت ✓» في آخر صفحة من الورد فقط (أو بعدها)
+  if (db) db.hidden = isTad && p < info.pages[info.pages.length - 1];
   if (mushafCtx === "hifz" && info.pages.indexOf(p) >= 0) { try { const h = getHifz(); if (h && !(h.resume && h.resume.pos === h.pos && h.resume.page === p)) { h.resume = { pos: h.pos, page: p }; saveHifz(h); } } catch (e) {} }
   if (mushafCtx === "tad" && info.pages.indexOf(p) >= 0) { try { const r = tadResume(); if (!r || r.page !== p) tadResumeSet({ page: p }); } catch (e) {} }
   const after = p > info.pages[info.pages.length - 1];
@@ -5998,18 +6017,21 @@ async function tadListen(){
   pendingCtx = "tad";
   unlockReciteAudio();
   const t = getTad(); if (!t) return;
-  const [s, a, p] = await tadFirst();
-  openMushaf(p);
-  setTimeout(async () => {
-    try { await loadAyatData(); } catch (e) { return; }
-    buildAyatIndex(); recite.active = true;
-    if (t.unit === "page") { playAyah(s, a, true); reciteTimer.mode = "page"; document.getElementById("raTimer")?.classList.add("on"); return; }
-    if (t.unit === "page2") { playAyah(s, a, true); return; }
-    hifzPrep();
-    const n = tadPortion(t).idx.length;
-    const last = HZA[Math.min(TOTAL_AYAT - 1, t.pos + n - 1)];
-    if (last[0] === s) Object.assign(reciteRange, { on:true, s, from:a, to:last[1], times:1, each:1, loop:1, eachDone:1 });
-    playAyah(s, a, true);
+  try { await loadAyatData(); } catch (e) { return; }
+  buildAyatIndex(); hifzPrep();
+  const list = tadWirdAyat(t); if (!list.length) return;
+  const g = tadProgress(t);
+  const [s0, a0] = g && g.next ? g.next : HZA[list[0]];
+  const [sl, al] = HZA[list[list.length - 1]];
+  const p0 = recite.index[s0 * 1000 + a0];
+  const rd = document.getElementById("mushafReader");
+  if (!rd || rd.classList.contains("hidden") || mushafCtx !== "tad") openMushaf(p0); else if (mushafPage !== p0) showMushafPage(p0);
+  setTimeout(() => {
+    recite.active = true;
+    reciteRange.on = false;
+    // يتوقف بعد آخر آية في الورد (وجه، وجهان، نصف وجه، أو عدد آيات، ولو امتد إلى سورة أخرى)
+    reciteTimer.mode = "upto"; reciteTimer.stopKey = sl * 1000 + al; reciteTimer.msg = currentLang() === "en" ? "End of today's portion" : "انتهى ورد التدبّر";
+    playAyah(s0, a0, true);
   }, 600);
 }
 
