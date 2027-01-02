@@ -2877,3 +2877,19 @@ body.night .td-resume{ color:#5eead4; }
 .tad-bar .tb-listen[hidden], .tad-bar .tb-tafsir[hidden], .tad-bar .tb-done[hidden]{ display:none; }
 body.night .tad-bar .tb-listen, body.night .tad-bar .tb-tafsir{ color:#5eead4; border-color:#5eead4; }
 .tad-bar.two .tb-l{ text-align:center; }
+.tf-tad .tf-show{ display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:14px; cursor:pointer; }
+.tf-tad .tf-show input{ width:20px; height:20px; accent-color:var(--primary); margin:0; flex:0 0 auto; }
+.tf-tad .td-note{ resize:vertical; min-height:80px; overflow-y:auto; }
+.tb-item .tb-ayah{ margin:6px 0; padding:8px 10px; border-radius:10px; background:rgba(15,118,110,.06); font-family:'KFGQPC Uthmanic Script HAFS','Amiri Quran','IBM Plex Arabic',serif; font-size:18px; line-height:2; }
+body.night .tb-item .tb-ayah{ background:rgba(94,234,212,.08); }
+.tad-book .tb-sura{ margin:14px 2px 6px; font-size:15px; color:#0f766e; }
+body.night .tad-book .tb-sura{ color:#5eead4; }
+.tad-book .tb-row{ display:block; width:100% !important; margin:0 0 8px !important; text-align:start; font:inherit; color:inherit; cursor:pointer; min-height:0; }
+.tad-book .tb-row .tb-h{ display:flex; }
+.tad-book .tb-prev{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; line-height:1.8; font-size:15px; opacity:.85; overflow-wrap:anywhere; }
+.tad-book .tb-back{ display:inline-flex; align-items:center; gap:4px; width:auto !important; margin:0 0 10px !important; padding:6px 12px; border-radius:10px; font-size:14px; min-height:0; }
+.tad-book .tb-back svg{ width:18px; height:18px; transform:rotate(90deg); }
+[dir=ltr] .tad-book .tb-back svg, html[lang=en] .tad-book .tb-back svg{ transform:rotate(-90deg); }
+.tad-book .tb-nav{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+.tad-book .tb-nav button{ width:auto !important; margin:0 !important; padding:9px 6px; border-radius:12px; font-size:14px; }
+.tad-book .tb-nav button:disabled{ opacity:.4; }
