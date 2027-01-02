@@ -4816,6 +4816,24 @@ function onAyahEnded(){
     return;
   }
   if (recite.repeat) { startAudio(ayahUrl(recite.s, recite.a)); return; }
+  // ورد الحفظ: قائمة آيات بترتيب الخطة (قد تكون السور بترتيب عكسي: الناس ثم الفلق…)، تتكرر ثم تتوقف عند آخر آية
+  if (reciteTimer.mode === "list" && Array.isArray(reciteTimer.list) && reciteTimer.list.length) {
+    const L = reciteTimer.list; let i = reciteTimer.idx;
+    if (L[i] !== recite.s * 1000 + recite.a) i = L.indexOf(recite.s * 1000 + recite.a);
+    if (i < 0) { clearReciteTimer(); }
+    else {
+      const EN = currentLang() === "en";
+      if (i + 1 < L.length) { reciteTimer.idx = i + 1; const k = L[i + 1]; playAyah(Math.floor(k / 1000), k % 1000, true); updateReciteUI(); return; }
+      if (reciteTimer.loop < reciteTimer.loops) {
+        reciteTimer.loop++; reciteTimer.idx = 0;
+        if (typeof showToast === "function") showToast(EN ? "🔁 Repeat " + reciteTimer.loop + " of " + reciteTimer.loops : "🔁 التكرار " + numL(reciteTimer.loop) + " من " + numL(reciteTimer.loops));
+        playAyah(Math.floor(L[0] / 1000), L[0] % 1000, true); updateReciteUI(); return;
+      }
+      const msg = reciteTimer.msg; stopRecite(); clearReciteTimer();
+      if (msg && typeof showToast === "function") showToast(msg);
+      return;
+    }
+  }
   const rn = rangeNext();
   if (rn === null) { stopRecite(); if (typeof showToast === "function") showToast("✅ انتهى تكرار المقطع"); return; }
   if (rn) {
@@ -5172,7 +5190,7 @@ function timerStopsAfter(s, a, nx){
 }
 function clearReciteTimer(){
   clearTimeout(reciteTimer.handle);
-  reciteTimer.mode = ""; reciteTimer.expired = false;
+  reciteTimer.mode = ""; reciteTimer.expired = false; reciteTimer.loops = 0; reciteTimer.list = null;
   document.getElementById("raTimer")?.classList.remove("on");
 }
 
@@ -6009,7 +6027,7 @@ function updateTadBar(p){
   let info = null; try { info = planBarInfo(); } catch (e) { info = null; }
   if (!info || !info.pages.length) return drop();
   // بعد إنجاز ورد اليوم صار «الورد» هو ورد الغد: يظهر الشريط فيه، أو «أتممت ورد اليوم · متقدّم …» بعده
-  if (info.today && (p < info.pages[0])) return drop();
+  if (info.today && (p < info.pages[0]) && mushafCtx !== "hifz") return drop();
   if (!bar) {
     bar = document.createElement("div"); bar.id = "tadBar"; bar.className = "tad-bar";
     bar.innerHTML = '<span class="tb-l"></span><div class="tb-btns"><button type="button" class="tb-listen"></button><button type="button" class="tb-tafsir"></button><button type="button" class="tb-done"></button></div>';
@@ -6018,20 +6036,25 @@ function updateTadBar(p){
   }
   bar.querySelector(".tb-done").onclick = info.done;
   const isTad = mushafCtx === "tad";
-  bar.classList.toggle("two", isTad);
+  bar.classList.add("two");
   const lb = bar.querySelector(".tb-listen"), tb = bar.querySelector(".tb-tafsir"), db = bar.querySelector(".tb-done");
-  if (lb) { lb.hidden = !isTad; lb.textContent = "🎧 " + tsbL("استمع للورد", "Listen"); lb.onclick = tadListen; }
+  if (lb) { lb.hidden = false; lb.textContent = "🎧 " + (isTad ? tsbL("استمع للورد", "Listen") : tsbL("استمع وكرّر", "Listen & repeat")); lb.onclick = isTad ? tadListen : () => hifzListen("new"); }
   if (tb) { tb.hidden = !isTad; tb.textContent = "📘 " + tsbL("التفسير", "Tafsir"); tb.onclick = tadTafsir; }
   // في التدبّر يكون «تدبّرت هذا الورد ✓» في نافذة التفسير عند آخر آية فقط
   if (db) db.hidden = isTad;
   if (mushafCtx === "hifz" && info.pages.indexOf(p) >= 0) { try { const h = getHifz(); if (h && !(h.resume && h.resume.pos === h.pos && h.resume.page === p)) { h.resume = { pos: h.pos, page: p }; saveHifz(h); } } catch (e) {} }
   if (mushafCtx === "tad" && info.pages.indexOf(p) >= 0) { try { const r = tadResume(); if (!r || r.page !== p) tadResumeSet({ page: p }); } catch (e) {} }
-  const after = p > info.pages[info.pages.length - 1];
+  const isHz = mushafCtx === "hifz", inW = info.pages.indexOf(p) >= 0;
+  // الحفظ قد يسير من آخر المصحف إلى أوله، فلا معنى لـ«متقدّم/بعد» فيه: داخل الورد أو خارجه
+  const after = isHz ? !inW : p > info.pages[info.pages.length - 1];
   bar.classList.toggle("after", after);
   let prog = "";
   if (mushafCtx === "tad") { try { const g = tadProgress(getTad()); if (g) prog = " · " + (currentLang() === "en" ? g.done + "/" + g.total : numL(g.done) + "/" + numL(g.total)); } catch (e) {} }
   let afterTxt = "";
-  if (after || info.today) {
+  if (isHz && (!inW || info.today)) {
+    const EN = currentLang() === "en";
+    afterTxt = inW ? info.endNext + tadWhereShort(info.pages) : (info.today ? (EN ? "Today's portion done" : "أتممت ورد اليوم ✅") : (EN ? "Outside today's portion" : "خارج ورد اليوم"));
+  } else if (after || info.today) {
     const EN = currentLang() === "en";
     const lastW = info.today ? info.pages[0] - 1 : info.pages[info.pages.length - 1], ahead = p - lastW;
     const pgW = n => EN ? n + (n === 1 ? " page" : " pages") : (n === 1 ? "صفحة" : n === 2 ? "صفحتين" : numL(n) + (n <= 10 ? " صفحات" : " صفحة"));
@@ -6414,6 +6437,9 @@ async function renderHifzCard(){
   const nw = hifzNew(h, seq);
   const memorized = Math.min(h.pos, seq.length);
   const pct = Math.floor(memorized / TOTAL_AYAT * 1000) / 10;
+  const EN = currentLang() === "en";
+  const pctL = EN ? String(pct) : toArabicDigits(String(pct)).replace(".", "٫");
+  const memTxt = EN ? "Memorized " + memorized + (memorized === 1 ? " verse" : " verses") + " (" + pct + "% of the Quran)" : "حفظت " + (memorized === 1 ? "آية واحدة" : memorized === 2 ? "آيتين" : numL(memorized) + (memorized % 100 >= 3 && memorized % 100 <= 10 ? " آيات" : " آية")) + " (" + pctL + "٪ من القرآن)";
   if (!nw) {
     box.innerHTML = `<div class="kh-done"><b>🎉 أتممت خطة الحفظ، جعله الله حجة لك</b>
       <span>«خيركم من تعلّم القرآن وعلّمه»</span>
@@ -6425,8 +6451,7 @@ async function renderHifzCard(){
   const rec = hifzRecent(h), far = hifzFar(h, seq);
   const revBlock = (title, r, kind) => r ? `
     <div class="hz-rev">
-      <div class="hz-h">${title}</div>
-      <div class="hz-range">${hifzRangeLabel(seq, r[0], r[1])}</div>
+      <div class="hz-range"><b>${title}</b><span>${hifzRangeLabel(seq, r[0], r[1])}</span></div>
       <div class="td-tools">
         <button onclick="hifzListen('${kind}')">🎧 استمع</button>
         <button onclick="hifzOpen('${kind}')">📖 المصحف</button>
@@ -6435,8 +6460,8 @@ async function renderHifzCard(){
   box.innerHTML = `
     <div class="kh-top"><b>📗 خطة الحفظ · ${hifzUnitLabel(h.unit)}</b><small>${h.days ? toArabicDigits(h.days) + " يوم" + (h.streak > 1 ? " · 📆 " + toArabicDigits(h.streak) + " متتالية" : "") : ""}</small></div>
     <div class="kh-bar"><span style="width:${pct}%"></span></div>
-    <div class="kh-row"><span>حفظت ${toArabicDigits(memorized)} آية (${pct}٪ من القرآن)</span></div>
-    <div class="kh-row kh-range">${doneToday ? "✅ أتممت ورد اليوم · التالي: " : "الحفظ الجديد: "}${hifzRangeLabel(seq, nw[0], nw[1])}${rec || far ? " · مع المراجعة" : ""}</div>
+    <div class="kh-row"><span>${memTxt}</span></div>
+    <div class="kh-row kh-range"><span>${doneToday ? (EN ? "✅ Today's portion done · Next:" : "✅ أتممت ورد اليوم · التالي:") : (EN ? "Today:" : "ورد اليوم:")}</span> <span>${hifzRangeLabel(seq, nw[0], nw[1])}</span>${rec || far ? `<span>${EN ? " · with review" : " · مع المراجعة"}</span>` : ""}</div>
     ${!doneToday && hifzResumeText(h, seq, nw) ? `<div class="kh-row td-resume">${hifzResumeText(h, seq, nw)}</div>` : ""}
     <div class="kh-actions">
       <button class="primary" onclick="openHifzToday()">📗 افتح ورد الحفظ</button>
@@ -6446,20 +6471,24 @@ async function renderHifzCard(){
   hifzFullHtml = `
     <div class="kh-top"><b>📗 خطة الحفظ · ${hifzUnitLabel(h.unit)}</b><small>${h.days ? toArabicDigits(h.days) + " يوم" + (h.streak > 1 ? " · 📆 " + toArabicDigits(h.streak) + " متتالية" : "") : ""}</small></div>
     <div class="kh-bar"><span style="width:${pct}%"></span></div>
-    <div class="kh-row kh-range">حفظت ${toArabicDigits(memorized)} آية (${pct}٪ من القرآن)</div>
-    ${doneToday ? `<div class="td-done">✅ أتممت ورد اليوم، بارك الله فيك. هذا ورد الغد إن أحببت أن تتقدّم:</div>` : ""}
-    <div class="hz-h">الحفظ الجديد · ${hifzRangeLabel(seq, nw[0], nw[1])}</div>
+    <div class="kh-row kh-range">${memTxt}</div>
+    <div class="hz-step"><b>${numL(1)}</b><span>احفظ</span></div>
+    <div class="hz-rg">${hifzRangeLabel(seq, nw[0], nw[1])}</div>
     ${hifzResumeText(h, seq, nw) ? `<div class="td-resume">${hifzResumeText(h, seq, nw)}</div>` : ""}
     <div class="hz-new">${ayat}</div>
     <div class="td-tools">
-      <button onclick="hifzListen('new')">🎧 استمع وكرّر</button>
+      <button onclick="hifzListen('new')">🎧 استمع وكرّر ٣ مرات</button>
       <button onclick="hifzOpen('new')">📖 المصحف</button>
       <button onclick="hifzTafsir()">📘 التفسير</button>
     </div>
-    ${revBlock("المراجعة القريبة (آخر ما حفظت)", rec, "rec")}
-    ${revBlock("المراجعة البعيدة (من محفوظك القديم)", far, "far")}
+    <div class="hz-step"><b>${numL(2)}</b><span>راجع</span></div>
+    ${rec || far ? revBlock("آخر ما حفظت", rec, "rec") + revBlock("من محفوظك القديم", far, "far")
+      : `<p class="hz-note">تبدأ المراجعة بعد أن تسجّل أول ورد.</p>`}
+    <div class="hz-step"><b>${numL(3)}</b><span>${doneToday ? "أتممت ورد اليوم ✅" : "اختبر نفسك وسجّل"}</span></div>
     <div class="kh-actions hz-flow" id="hzFlow">
-      <button class="primary" onclick="hifzTestStart()">🙈 حفظت، اختبرني</button>
+      <p class="hz-q">${doneToday ? "هذا ورد الغد إن أحببت أن تتقدّم." : "«اختبرني» يغطّي الآيات لتقرأها من حفظك ثم تقارن."}</p>
+      <button class="primary" onclick="hifzTestStart()">🙈 اختبرني</button>
+      <button onclick="hifzDone()">${doneToday ? "✅ حفظت ورد الغد" : "✅ حفظت ورد اليوم"}</button>
     </div>`;
   if (hifzSheetOpen()) openHifzToday();
 }
@@ -6468,6 +6497,8 @@ function hifzSheetOpen(){ const sh = document.getElementById("sheet"); return sh
 function openHifzToday(){
   if (!hifzFullHtml) return;
   openSheet("📗 خطة الحفظ والمراجعة", `<div class="hifz-full">${hifzFullHtml}</div>`);
+  // الآيات بخط المصحف تُرسم بعد أن تصبح في النافذة (كانت تبقى فارغة)
+  clearTimeout(tcropT); tcropT = setTimeout(hydrateTxtCrops, 0);
 }
 function hifzSurahOptions(sel){
   return quranSurahs.map((x, i) => `<option value="${i + 1}" ${i + 1 === sel ? "selected" : ""}>${toArabicDigits(i + 1)}. ${x.n}</option>`).join("");
@@ -6535,7 +6566,8 @@ function hifzRangeOf(kind){
   if (!r) return null;
   const [s, a] = HZA[seq[r[0]]];
   const [s2, a2] = HZA[seq[r[1] - 1]];
-  return { s, a, s2, a2 };
+  const keys = []; for (let k = r[0]; k < r[1]; k++) { const [x, y] = HZA[seq[k]]; keys.push(x * 1000 + y); }
+  return { s, a, s2, a2, keys };
 }
 function hifzOpen(kind){
   const h = getHifz();
@@ -6555,20 +6587,23 @@ function hifzTafsir(){ const r = hifzRangeOf("new"); if (r) openTafsir(r.s, r.a)
 async function hifzListen(kind){
   pendingCtx = "hifz";
   unlockReciteAudio();
+  try { await loadAyatData(); } catch (e) { return; }
+  buildAyatIndex(); hifzPrep();
   const r = hifzRangeOf(kind); if (!r) return;
-  openMushafAtAyah(r.s, r.a);
-  setTimeout(async () => {
-    try { await loadAyatData(); } catch (e) { return; }
-    buildAyatIndex(); recite.active = true; recite.repeat = false;
-    if (r.s === r.s2) Object.assign(reciteRange, { on:true, s:r.s, from:r.a, to:r.a2, times: kind === "new" ? 3 : 1, each:1, loop:1, eachDone:1 });
-    else {
-      reciteRange.on = false;
-      if (kind === "new") { reciteTimer.mode = "page"; document.getElementById("raTimer")?.classList.add("on"); }  // يتوقف عند نهاية الوجه
-    }
+  const p0 = recite.index[r.s * 1000 + r.a];
+  const rd = document.getElementById("mushafReader");
+  if (!rd || rd.classList.contains("hidden") || mushafCtx !== "hifz") { pendingCtx = "hifz"; openMushaf(p0); } else if (mushafPage !== p0) showMushafPage(p0);
+  const times = kind === "new" ? 3 : 1, EN = currentLang() === "en";
+  setTimeout(() => {
+    recite.active = true; recite.repeat = false;
+    reciteRange.on = false;
+    // آيات الورد بترتيب الخطة نفسه، ويتوقف بعد آخرها، ويعيد الحفظ الجديد ٣ مرات
+    reciteTimer.mode = "list"; reciteTimer.list = r.keys; reciteTimer.idx = 0; reciteTimer.loops = times; reciteTimer.loop = 1;
+    reciteTimer.msg = EN ? "Recitation of the portion ended" : (times > 1 ? "✅ انتهى تكرار الورد" : "انتهت تلاوة الورد");
     playAyah(r.s, r.a, true);
     updateReciteUI();
-    if (kind === "new" && r.s === r.s2 && typeof showToast === "function") showToast("🔁 يتكرر المقطع ٣ مرات، ويمكنك تغيير التكرار من زر التكرار");
-  }, 700);
+    if (times > 1 && typeof showToast === "function") showToast(EN ? "🔁 The portion repeats 3 times" : "🔁 يتكرر الورد ٣ مرات ثم يتوقف");
+  }, 600);
 }
 function openHifzEdit(){
   const h = getHifz(); if (!h) return;
@@ -7540,18 +7575,18 @@ function hifzTestStart(){
   const box = document.querySelector("#sheetBody .hz-new"), flow = document.getElementById("hzFlow");
   if (!box || !flow) return;
   box.classList.add("hz-test");
-  box.querySelectorAll(".mcrop").forEach(m => m.classList.remove("revealed"));
-  flow.innerHTML = `<p class="hz-q">اقرأ الآيات من حفظك، ثم اضغط «إظهار» وقارن. ويمكنك إظهار آية واحدة بالضغط عليها.</p>
-    <button class="primary" onclick="hifzTestReveal()">👁️ إظهار الآيات</button>`;
+  box.querySelectorAll(".mcrop, .tcrop").forEach(m => m.classList.remove("revealed"));
+  flow.innerHTML = `<p class="hz-q">غطّينا الآيات. اقرأها من حفظك، ثم اضغط «أظهر الآيات» وقارن.</p>
+    <button class="primary" onclick="hifzTestReveal()">👁️ أظهر الآيات</button>`;
   box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function hifzTestReveal(){
   const box = document.querySelector("#sheetBody .hz-new"), flow = document.getElementById("hzFlow");
-  if (box) box.querySelectorAll(".mcrop").forEach(m => m.classList.add("revealed"));
+  if (box) box.querySelectorAll(".mcrop, .tcrop").forEach(m => m.classList.add("revealed"));
   if (!flow) return;
   flow.innerHTML = `<p class="hz-q">كيف كان حفظك؟</p>
-    <button class="primary" onclick="hifzDone()">✅ أتقنته</button>
-    <button onclick="hifzNeedReview()">🔁 أحتاج مراجعة</button>`;
+    <button class="primary" onclick="hifzDone()">✅ أتقنته، سجّل ورد اليوم</button>
+    <button onclick="hifzNeedReview()">🔁 أعيده غدًا</button>`;
 }
 function hifzNeedReview(){
   const h = getHifz(); if (!h) return;
@@ -7561,7 +7596,7 @@ function hifzNeedReview(){
   if (box) box.classList.remove("hz-test");
   const flow = document.getElementById("hzFlow");
   if (flow) flow.innerHTML = `<p class="hz-q">يبقى المقطع نفسه ورد الغد، فراجعه بتمهّل. بارك الله فيك.</p>
-    <button onclick="hifzTestStart()">🙈 اختبرني مرة أخرى</button>`;
+    <button class="primary" onclick="hifzTestStart()">🙈 اختبرني مرة أخرى</button>`;
   if (typeof showToast === "function") showToast("🔁 يبقى المقطع للمراجعة، يسّر الله لك");
 }
 /* تقويم الشهر لكل خطة: ✓ يوم أُنجز فيه الورد، ودائرة يوم مراجعة الحفظ. لا لون للأيام الفارغة */
@@ -7609,7 +7644,7 @@ function hifzTestToggle(btn){
   btn.textContent = on ? "👁️ إظهار كل الآيات" : "🙈 اختبار الحفظ: أخفِ الآيات";
 }
 document.addEventListener("click", e => {
-  const m = e.target.closest && e.target.closest(".hz-test .mcrop:not(.revealed)");
+  const m = e.target.closest && e.target.closest(".hz-test .mcrop:not(.revealed), .hz-test .tcrop:not(.revealed)");
   if (!m) return;
   e.stopPropagation(); e.preventDefault();
   m.classList.add("revealed");

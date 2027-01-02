@@ -25,6 +25,14 @@ function surahListEn(ar){ return ar.split(" · ").map(surahEnName).join(" · ");
 const ampm = t => t.replace(/(\d{1,2}:\d{2}) ص/g, "$1 AM").replace(/(\d{1,2}:\d{2}) م/g, "$1 PM");
 
 const I18N_EN = {
+  "احفظ": "Memorize", "راجع": "Review", "اختبر نفسك وسجّل": "Test yourself and record", "أتممت ورد اليوم ✅": "Today's portion done ✅",
+  "هذا ورد الغد إن أحببت أن تتقدّم.": "This is tomorrow's portion if you'd like to go ahead.",
+  "«اختبرني» يغطّي الآيات لتقرأها من حفظك ثم تقارن.": "“Test me” covers the verses so you recite them from memory, then compare.",
+  "🙈 اختبرني": "🙈 Test me", "✅ حفظت ورد اليوم": "✅ I memorized today's portion", "✅ حفظت ورد الغد": "✅ I memorized tomorrow's portion", "تبدأ المراجعة بعد أن تسجّل أول ورد.": "Review starts after you record your first portion.",
+  "🎧 استمع وكرّر ٣ مرات": "🎧 Listen & repeat 3 times", "آخر ما حفظت": "Most recent", "من محفوظك القديم": "From older memorization",
+  "غطّينا الآيات. اقرأها من حفظك، ثم اضغط «أظهر الآيات» وقارن.": "The verses are covered. Recite them from memory, then tap “Show the verses” and compare.",
+  "👁️ أظهر الآيات": "👁️ Show the verses", "✅ أتقنته، سجّل ورد اليوم": "✅ Mastered, record today's portion", "🔁 أعيده غدًا": "🔁 Repeat it tomorrow",
+  "🔁 يتكرر الورد ٣ مرات ثم يتوقف": "🔁 The portion repeats 3 times, then stops", "✅ انتهى تكرار الورد": "✅ Repetition of the portion ended",
 "السحور": "Suhoor", "تعجيل الفطر": "Hastening iftar", "فرحة الصائم": "The fasting person's joy", "العشر الأواخر": "The last ten nights",
 "شهر الله المحرم": "Allah's month of Muharram", "شهر شعبان": "The month of Sha'ban", "صيام ثلاثة أيام من الشهر": "Fasting three days of the month", "لمن اعتاد صيامه": "For those who usually fast it", "أحب الكلام إلى الله": "The most beloved words to Allah", "الثلث الأخير من الليل وصلاة الوتر": "The last third of the night and Witr", "صيام يوم الإثنين": "Fasting on Monday", "لا يتقدمن أحدكم رمضان": "Do not fast just before Ramadan", "تاسوعاء": "Tasu'a", "عاشوراء": "Ashura",
 "قيام رمضان": "Night prayer in Ramadan", "«من قام رمضان إيمانًا واحتسابًا…»": "“Whoever stands in prayer in Ramadan out of faith…”", "ليلة القدر": "Laylat al-Qadr", "«تحروا ليلة القدر في الوتر من العشر الأواخر»": "“Seek Laylat al-Qadr in the odd nights of the last ten”", "إحياء الليل والاعتكاف": "Night worship and i'tikaf",
@@ -356,6 +364,7 @@ const I18N_EN = {
 
 const _lat = x => String(x).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 const I18N_RULES = [
+  [/^🔁 التكرار ([٠-٩]+) من ([٠-٩]+)$/, m => "🔁 Repeat " + m[1].replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)) + " of " + m[2].replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))],
   // مصادر آيات الأدعية: «سورة البقرة، الآية 127» ← «Al-Baqarah 2:127»
   [/^سورة (\S+(?: \S+)?)، (?:الآية|الآيات) (\d+(?:–\d+)?)(?: \(خواتيم سورة \S+\))?$/, m => {
     const i = typeof quranSurahs !== "undefined" ? quranSurahs.findIndex(x => x.n === m[1]) : -1;

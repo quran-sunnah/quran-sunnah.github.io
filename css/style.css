@@ -2907,3 +2907,19 @@ body.night .kh-empty .kh-sub, body.night .kh-done .kh-sub{ color:#5eead4; border
 .mr-bottom .mr-bg-btn .ui-ic{ width:19px; height:19px; }
 #mrPageNo{ white-space:nowrap; }
 @media (max-width:360px){ .mr-bottom .mr-bg-btn{ width:40px; min-width:40px; } .mr-bottom .mr-bg-btn .mr-lbl{ font-size:8.5px; } #mrPageNo{ font-size:11px; } }
+/* الحفظ: ثلاث خطوات واضحة */
+.hz-step{ display:flex; align-items:center; gap:8px; margin:16px 0 6px; font-weight:800; font-size:15px; color:#14532d; }
+.hz-step b{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#16a34a; color:#fff; font-size:13px; flex:0 0 auto; }
+body.night .hz-step{ color:#86efac; }
+.hz-note{ margin:2px 0 4px; font-size:14px; opacity:.75; }
+.hz-rev .hz-range{ margin:4px 0; font-size:14px; }
+.hz-test .tcrop{ position:relative; cursor:pointer; }
+.hz-test .tcrop:not(.revealed) .tc-box{ filter:blur(9px); }
+.hz-test .tcrop:not(.revealed)::after{
+  content:"اضغط لكشف الآيات"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:16px; color:#0f766e; background:rgba(240,253,250,.55);
+}
+body.night .hz-test .tcrop:not(.revealed)::after{ color:#5eead4; background:rgba(2,6,23,.5); }
+html[lang=en] .hz-test .tcrop:not(.revealed)::after, html[lang=en] .hz-test .mcrop:not(.revealed)::after{ content:"Tap to reveal"; }
+.hz-rg{ margin:0 0 6px; font-size:14px; font-weight:700; line-height:1.8; }
+.hz-rev .hz-range b{ margin-inline-end:6px; }
